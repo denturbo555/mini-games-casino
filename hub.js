@@ -53,6 +53,20 @@
       bestEl: document.getElementById('bestSnake'),
       statusEl: document.getElementById('statusSnake'),
       tabEl: document.getElementById('tabSnake')
+    },
+    subway: {
+      id: 'subway',
+      title: 'Subway Cash: Казино-Рейс',
+      path: 'games/Subway Cash/index.html',
+      bankKey: 'subway_casino_bank_v1',
+      bestKey: 'subway_cash_best',
+      vipKey: 'subway_casino_vip_v1',
+      defaultBank: 200,
+      bestSuffix: ' ₽',
+      bankEl: document.getElementById('bankSubway'),
+      bestEl: document.getElementById('bestSubway'),
+      statusEl: document.getElementById('statusSubway'),
+      tabEl: document.getElementById('tabSubway')
     }
   };
 
@@ -116,7 +130,7 @@
 
       total += bank;
       g.bankEl.textContent = bank + ' / ' + TARGET_BANK + ' 🪙';
-      g.bestEl.textContent = String(best);
+      g.bestEl.textContent = String(best) + (g.bestSuffix || '');
 
       g.statusEl.classList.remove('is-bankrupt', 'is-vip');
       if (bank < 10) {

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d1326">
+    <link rel="icon" href="data:,">
+    <title>Subway Cash 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./assets/vendor/three/three.module.js",
+            "three/addons/": "./assets/vendor/three/addons/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Speed Lines Vignette (at high speed / 2X) -->
+        <div id="speed-lines" class="hidden"></div>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen">
+            <div class="loader-card">
+                <div class="subway-logo small-logo">
+                    <div class="logo-top">SUBWAY</div>
+                    <div class="logo-bottom">CASH</div>
+                </div>
+                <div class="loader-bar-wrap">
+                    <div id="loader-bar" class="loader-bar"></div>
+                </div>
+                <div id="loader-text" class="loader-text">Загрузка 3D моделей... 0%</div>
+            </div>
+        </div>
+
+        <!-- 2026 Top HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-2026-bar">
+                <div class="hud-left">
+                    <button id="pause-btn" class="pause-btn-2026 hidden" aria-label="Пауза">
+                        <span></span><span></span>
+                    </button>
+                    <div id="bank-pill-top" class="pill-2026 gold-border" title="Банк фишек">
+                        <span class="pill-icon">🪙</span>
+                        <span id="bank-balance-top" class="pill-val">200</span>
+                    </div>
+                    <div id="record-pill-menu" class="pill-2026 gold-border">
+                        <span class="pill-icon">🏆</span>
+                        <span id="best-balance" class="pill-val">0 ₽</span>
+                    </div>
+                </div>
+
+                <!-- Center Multiplier + Distance Pill (Subway Surfers City 2026 style) -->
+                <div id="center-score-pill" class="score-pill-2026 hidden">
+                    <div id="hud-mult-tag" class="mult-tag-2026">×0.40</div>
+                    <div id="distance-val" class="score-val-2026">0/400м</div>
+                </div>
+
+                <div class="hud-right">
+                    <div id="hud-coin-pill" class="pill-2026 hidden" title="Текущий куш раунда">
+                        <span class="coin-dot-2026">🪙</span>
+                        <span id="hud-cash-mini" class="pill-val">0</span>
+                    </div>
+                    <button id="cashout-btn" class="cashout-btn-2026 hidden" disabled title="Эвакуация с кушем (клавиша C)">Куш (C)</button>
+                    <button id="mute-btn" class="icon-btn-2026" aria-label="Звук">🔊</button>
+                </div>
+            </div>
+
+            <!-- Живые статусы и мини-слот -->
+            <div id="casino-status-row" class="casino-status-row hidden">
+                <span id="shield-status-pill" class="fx-pill-2026 shield hidden">🛡️ Щит активен</span>
+                <span id="casino-pot-pill" class="fx-pill-2026 pot">Ставка: 25 → Куш: 10 🪙</span>
+            </div>
+
+            <div id="slot-popup" class="slot-popup-2026 hidden" aria-live="polite">
+                <div class="slot-title-2026">🎰 СЛОТ НА РЕЛЬСАХ</div>
+                <div class="slot-reels-2026">
+                    <span id="slot-reel-0" class="slot-reel-2026">🎰</span>
+                    <span id="slot-reel-1" class="slot-reel-2026">🪙</span>
+                    <span id="slot-reel-2" class="slot-reel-2026">🛡️</span>
+                </div>
+                <div id="slot-result-text" class="slot-result-2026">Крутим барабан...</div>
+            </div>
+
+            <!-- 2026 Drop-Down Milestone Toast -->
+            <div id="milestone-toast" class="milestone-toast hidden">
+                <span class="toast-txt" id="milestone-toast-txt">Цель: 1,000 ₽</span>
+                <span class="toast-check">✓</span>
+            </div>
+        </div>
+
+        <!-- Right-Edge Vertical 2X Charge Gauge (Subway Surfers City 2026) -->
+        <div id="power-gauge-wrap" class="hidden">
+            <div class="power-gauge-icon">2X</div>
+            <div class="power-gauge-track">
+                <div id="power-gauge-fill" class="power-gauge-fill"></div>
+            </div>
+        </div>
+
+        <!-- Floating Balance above Runner -->
+        <div id="runner-balance-wrap" class="hidden">
+            <div id="runner-balance" class="runner-balance">
+                <span id="score">0</span><span class="currency-badge">₽</span>
+            </div>
+            <div id="multiplier-badge" class="multiplier-badge hidden">2X АКТИВЕН</div>
+        </div>
+
+        <!-- Floating Delta Popups (+100, -1500, 2X, ÷2) -->
+        <div id="popups-layer"></div>
+
+        <!-- Damage / Bonus Screen Flash -->
+        <div id="screen-flash"></div>
+
+        <!-- Bottom-Left Guard Danger Meter -->
+        <div id="guard-meter" class="hidden">
+            <div class="guard-icon">👮</div>
+            <div class="guard-bar-bg">
+                <div id="guard-bar-fill" class="guard-bar-fill"></div>
+            </div>
+        </div>
+
+        <!-- 2026 Open 3D Main Menu -->
+        <div id="start-screen" class="menu-overlay hidden">
+            <div class="menu-header">
+                <div class="subway-logo">
+                    <div class="logo-top">SUBWAY</div>
+                    <div class="logo-bottom">CASH</div>
+                </div>
+                <div class="logo-sub">БОНУСЫ И МИНУСЫ НА РЕЛЬСАХ</div>
+            </div>
+
+            <div class="menu-footer">
+                <div class="arcade-chips">
+                    <span class="chip good">+100..+1K</span>
+                    <span class="chip gold">🎰 СЛОТ</span>
+                    <span class="chip cyan">🛡️ ЩИТ</span>
+                    <span class="chip bad">-500 / ÷2 / ☠️</span>
+                </div>
+
+                <div class="bet-box-2026">
+                    <div class="bet-box-head">
+                        <span>Банк: <strong id="start-bank-val">200 / 1000 🪙</strong></span>
+                        <span>Ставка: <strong id="start-bet-val">25 🪙</strong></span>
+                    </div>
+                    <div id="bankrupt-start-banner" class="bankrupt-banner-2026 hidden">
+                        💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+                    </div>
+                    <div class="bet-row-2026" data-bet-group="start">
+                        <button type="button" class="bet-chip-2026" data-bet="10">10</button>
+                        <button type="button" class="bet-chip-2026 active" data-bet="25">25</button>
+                        <button type="button" class="bet-chip-2026" data-bet="50">50</button>
+                        <button type="button" class="bet-chip-2026" data-bet="100">100</button>
+                        <button type="button" class="bet-chip-2026 allin" data-bet="allin">Ва-банк</button>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="run-btn-2026">
+                    <span class="run-ico">🏃</span>
+                    <span id="start-btn-label">ПОСТАВИТЬ 25 🪙 И БЕЖАТЬ</span>
+                </button>
+                <div id="tap-hint" class="tap-hint">Свайп / WASD · C — забрать куш (с 150м) · 400м — EXIT (+25%)</div>
+            </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-screen" class="overlay hidden">
+            <div class="summary-card-2026 pause-card">
+                <h2 class="summary-title">ПАУЗА</h2>
+                <div class="summary-actions">
+                    <button id="resume-btn" class="run-btn-2026"><span>ПРОДОЛЖИТЬ</span></button>
+                    <button id="quit-btn" class="secondary-btn-2026">В МЕНЮ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Риск-игра «Красное / Чёрное ×2» после Кэшаута или EXIT -->
+        <div id="risk-screen" class="overlay hidden">
+            <div class="summary-card-2026 risk-card-2026">
+                <div id="risk-tag" class="risk-tag-2026">УДАЧНАЯ ЭВАКУАЦИЯ!</div>
+                <h2 id="risk-title" class="summary-title">КУШ НА КОНУ</h2>
+                <div class="risk-pot-panel">
+                    <span id="risk-rake-note" class="risk-note-2026">Комиссия зала 10% учтена</span>
+                    <div id="risk-pot-val" class="risk-big-2026">0 🪙</div>
+                </div>
+                <div id="risk-wheel-box" class="risk-wheel-2026">
+                    <span id="risk-wheel-ico">🎲</span>
+                    <span id="risk-status-txt">Шанс ×2: 42.5% • 🟢 ЗЕРО (15%)</span>
+                </div>
+                <div class="risk-btn-grid">
+                    <button id="risk-red-btn" class="risk-btn-2026 red" type="button">🔴 КРАСНОЕ ×2</button>
+                    <button id="risk-black-btn" class="risk-btn-2026 black" type="button">⚫ ЧЁРНОЕ ×2</button>
+                </div>
+                <button id="risk-collect-btn" class="run-btn-2026" type="button">
+                    <span id="risk-collect-label">ЗАБРАТЬ В БАНК</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Экран победы над казино (1000+ фишек) -->
+        <div id="victory-screen" class="overlay hidden">
+            <div class="summary-card-2026 victory-card-2026">
+                <div class="risk-tag-2026 gold">КОНЕЦ ИГРЫ • ПОБЕДА</div>
+                <h2 class="summary-title">🏆 КАЗИНО ПОКОРЕНО!</h2>
+                <p class="risk-note-2026">Вы собрали 1000+ фишек и обыграли подземный зал!</p>
+                <div class="risk-pot-panel">
+                    <span class="risk-note-2026">Ваш банк</span>
+                    <div id="victory-bank-val" class="risk-big-2026">1000 🪙</div>
+                </div>
+                <div class="summary-actions">
+                    <button id="victory-vip-btn" class="run-btn-2026" type="button"><span>ПРОДОЛЖИТЬ (VIP)</span></button>
+                    <button id="victory-reset-btn" class="secondary-btn-2026" type="button">НОВАЯ ИГРА (СБРОС 200 🪙)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2026 Royal Blue Game Over / Score Summary Screen -->
+        <div id="game-over-screen" class="overlay gameover-2026 hidden">
+            <div class="gameover-2026-inner">
+                <div class="summary-top-bar">
+                    <div class="pill-2026 gold-border">
+                        <span class="pill-icon">🏆</span>
+                        <span id="summary-best" class="pill-val">0 ₽</span>
+                    </div>
+                    <div id="gameover-reason" class="gameover-tag-2026">ПОЙМАН ОХРАННИКОМ</div>
+                </div>
+
+                <div class="summary-spotlight">
+                    <div class="spotlight-halo"></div>
+                    <div id="spotlight-badge" class="spotlight-badge">💰 +<span id="peak-score">0 ₽</span></div>
+                </div>
+
+                <div class="summary-score-block">
+                    <div id="summary-label" class="summary-label">ИТОГОВЫЙ БАЛАНС</div>
+                    <div id="final-score" class="summary-big-val">0 ₽</div>
+                    <div class="summary-dist">ДИСТАНЦИЯ: <strong id="final-distance">0 м</strong></div>
+                </div>
+
+                <!-- 2026 Milestone Track -->
+                <div class="milestone-wrap">
+                    <div class="milestone-track">
+                        <div id="milestone-fill" class="milestone-fill"></div>
+                    </div>
+                    <div class="milestone-nodes">
+                        <div class="m-node" data-target="1000"><span>1K</span><small>★</small></div>
+                        <div class="m-node" data-target="5000"><span>5K</span><small>★★</small></div>
+                        <div class="m-node" data-target="15000"><span>15K</span><small>★★★</small></div>
+                        <div class="m-node" data-target="50000"><span>50K</span><small>👑</small></div>
+                    </div>
+                </div>
+
+                <div class="bet-box-2026 compact">
+                    <div class="bet-box-head">
+                        <span>Банк: <strong id="over-bank-val">200 / 1000 🪙</strong></span>
+                        <span>Ставка: <strong id="over-bet-val">25 🪙</strong></span>
+                    </div>
+                    <div id="bankrupt-over-banner" class="bankrupt-banner-2026 hidden">
+                        💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+                    </div>
+                    <div class="bet-row-2026" data-bet-group="over">
+                        <button type="button" class="bet-chip-2026" data-bet="10">10</button>
+                        <button type="button" class="bet-chip-2026 active" data-bet="25">25</button>
+                        <button type="button" class="bet-chip-2026" data-bet="50">50</button>
+                        <button type="button" class="bet-chip-2026" data-bet="100">100</button>
+                        <button type="button" class="bet-chip-2026 allin" data-bet="allin">Ва-банк</button>
+                    </div>
+                </div>
+
+                <div class="summary-actions gameover-actions">
+                    <button id="restart-btn" class="run-btn-2026">
+                        <span class="run-ico">↻</span>
+                        <span id="restart-btn-label">ЕЩЁ РАЗ</span>
+                    </button>
+                    <button id="gameover-menu-btn" class="secondary-btn-2026">В ГЛАВНОЕ МЕНЮ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (window.location.protocol === 'file:') {
+            document.addEventListener('DOMContentLoaded', () => {
+                const t = document.getElementById('loader-text');
+                const b = document.getElementById('loader-bar');
+                if (b) b.style.width = '100%';
+                if (t) {
+                    t.innerHTML = 'Браузер блокирует 3D-модели при открытии <b>index.html</b> напрямую (file://).<br><br>Откройте игру через <b>ЗАПУСТИТЬ_ИГРУ.bat</b> или загрузите папку на <b>GitHub Pages</b>.';
+                    t.style.color = '#ffd43b';
+                }
+            });
+        }
+    </script>
+    <script type="module" src="./game.js"></script>
+</body>
+</html>

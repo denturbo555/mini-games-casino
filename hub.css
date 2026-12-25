@@ -306,6 +306,7 @@ body {
 .emblem-trassa { background: linear-gradient(135deg, #f59e0b, #dc2626); }
 .emblem-flappy { background: linear-gradient(135deg, #22c55e, #0284c7); }
 .emblem-snake { background: linear-gradient(135deg, #10b981, #047857); }
+.emblem-subway { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
 
 .card-badges {
   display: flex;

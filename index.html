@@ -16,7 +16,7 @@
         <span class="brand-chip" aria-hidden="true">🎰</span>
         <div class="brand-text">
           <strong>КАЗИНО АРКАДА</strong>
-          <span>4 мини-игры в одном окне</span>
+          <span>5 мини-игр в одном окне</span>
         </div>
       </div>
 
@@ -40,6 +40,10 @@
         <button type="button" class="tab-btn" data-game="snake" id="tabSnake">
           <span class="tab-ico" aria-hidden="true">🐍</span>
           <span>Змейка</span>
+        </button>
+        <button type="button" class="tab-btn" data-game="subway" id="tabSubway">
+          <span class="tab-ico" aria-hidden="true">🚇</span>
+          <span>Subway Cash</span>
         </button>
       </nav>
 
@@ -72,7 +76,7 @@
         </div>
 
         <div class="hero-actions">
-          <button type="button" class="reset-all-btn" id="resetAllBtn" title="Сбросить банки всех 4 игр до 200 фишек">
+          <button type="button" class="reset-all-btn" id="resetAllBtn" title="Сбросить банки всех 5 игр до 200 фишек">
             ♻ Сбросить банки (200 🪙)
           </button>
         </div>
@@ -218,6 +222,41 @@
 
           <button type="button" class="play-btn" data-launch="snake">Играть в Змейку</button>
         </article>
+
+        <!-- Subway Cash -->
+        <article class="game-card card-subway" data-launch="subway">
+          <div class="card-top">
+            <div class="game-emblem emblem-subway" aria-hidden="true">🚇</div>
+            <div class="card-badges">
+              <span class="tech-tag">3D WebGL • Поезда</span>
+              <span class="status-tag" id="statusSubway">В игре</span>
+            </div>
+          </div>
+
+          <h2 class="card-title">Subway Cash: Казино-Рейс</h2>
+          <p class="card-desc">
+            Убегайте от охранника по 3D-рельсам, прыгайте по крышам поездов, крутите слоты 🎰 и доберитесь до EXIT (400м)!
+          </p>
+
+          <ul class="feature-list">
+            <li>🎰 Слоты на рельсах, 🛡️ Щит от поезда, ☠️ Налог дилера (−35%)</li>
+            <li>🚪 Финиш <strong>EXIT 400м</strong> даёт +25% бонус без комиссии</li>
+            <li>💰 Кэшаут (<strong>C</strong>) с 150м • старт ×0.40 • Красное/Чёрное</li>
+          </ul>
+
+          <div class="card-stats">
+            <div class="stat-pill">
+              <span>Банк</span>
+              <strong id="bankSubway">200 / 1000 🪙</strong>
+            </div>
+            <div class="stat-pill">
+              <span>Рекорд</span>
+              <strong id="bestSubway">0 ₽</strong>
+            </div>
+          </div>
+
+          <button type="button" class="play-btn" data-launch="subway">Играть в Subway Cash</button>
+        </article>
       </section>
     </main>
 
@@ -235,7 +274,7 @@
     <div class="modal-backdrop hidden" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
       <div class="modal-card">
         <h2 id="resetModalTitle">Сбросить все банки до 200 🪙?</h2>
-        <p>Баланс фишек во всех четырёх играх вернётся к стартовым <strong>200 🪙</strong>, а статус VIP будет снят. Рекорды очков сохранятся.</p>
+        <p>Баланс фишек во всех пяти играх вернётся к стартовым <strong>200 🪙</strong>, а статус VIP будет снят. Рекорды очков сохранятся.</p>
         <div class="modal-actions">
           <button type="button" class="modal-btn modal-confirm" id="confirmResetBtn">Да, сбросить</button>
           <button type="button" class="modal-btn modal-cancel" id="cancelResetBtn">Отмена</button>
