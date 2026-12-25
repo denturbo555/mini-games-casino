@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мини-игры • Казино Аркада</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23fbbf24' stroke-width='5' stroke-dasharray='8 5'/%3E%3Ctext x='32' y='40' font-size='26' text-anchor='middle' fill='%23fde047' font-family='sans-serif' font-weight='bold'%3E7%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="hub.css">
+  <script src="hub.js" defer></script>
+</head>
+<body>
+  <div class="hub-shell">
+    <!-- Единая верхняя панель переключения игр -->
+    <header class="topbar" aria-label="Навигация по мини-играм">
+      <div class="brand" id="brandHomeBtn" role="button" tabindex="0" title="На главную (Esc / Все игры)">
+        <span class="brand-chip" aria-hidden="true">🎰</span>
+        <div class="brand-text">
+          <strong>КАЗИНО АРКАДА</strong>
+          <span>4 мини-игры в одном окне</span>
+        </div>
+      </div>
+
+      <nav class="game-tabs" aria-label="Выбор игры">
+        <button type="button" class="tab-btn active" data-game="home" id="tabHome">
+          <span class="tab-ico" aria-hidden="true">🏠</span>
+          <span>Все игры</span>
+        </button>
+        <button type="button" class="tab-btn" data-game="stack" id="tabStack">
+          <span class="tab-ico" aria-hidden="true">🧱</span>
+          <span>Stack</span>
+        </button>
+        <button type="button" class="tab-btn" data-game="trassa" id="tabTrassa">
+          <span class="tab-ico" aria-hidden="true">🔫</span>
+          <span>Трасса Z</span>
+        </button>
+        <button type="button" class="tab-btn" data-game="flappy" id="tabFlappy">
+          <span class="tab-ico" aria-hidden="true">🐦</span>
+          <span>Flappy Bird</span>
+        </button>
+        <button type="button" class="tab-btn" data-game="snake" id="tabSnake">
+          <span class="tab-ico" aria-hidden="true">🐍</span>
+          <span>Змейка</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="total-bank-pill" title="Сумма виртуальных фишек во всех играх">
+          <span class="coin-dot" aria-hidden="true">🪙</span>
+          <span class="pill-lbl">Всего:</span>
+          <strong id="totalChipsValue">800</strong>
+        </div>
+
+        <div class="stage-controls hidden" id="stageControls">
+          <button type="button" class="ctrl-btn" id="reloadGameBtn" title="Перезагрузить текущую игру">🔄</button>
+          <button type="button" class="ctrl-btn" id="fullscreenBtn" title="На весь экран (F11)">⛶</button>
+          <a class="ctrl-btn ctrl-link" id="openNewTabLink" href="#" target="_blank" rel="noopener" title="Открыть игру в отдельной вкладке">↗</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Главное меню выбора игры -->
+    <main class="hub-view" id="hubView">
+      <section class="hero-banner">
+        <div class="hero-copy">
+          <div class="hero-badge">ЕДИНЫЙ КАЗИНО-ЛАУНЧЕР • 100% ОФЛАЙН</div>
+          <h1>Выберите игру и обыграйте зал</h1>
+          <p>
+            В каждой игре стартовый банк <strong>200 фишек</strong>, цель — накопить <strong>1000+ фишек</strong>.
+            Выводите куш вовремя (<em>комиссия зала 10%</em>), крутите мини-слоты 🎰, удваивайте в «Красное / Чёрное»
+            (остерегайтесь <strong>ЗЕРО</strong>!) и не станьте банкротом.
+          </p>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" class="reset-all-btn" id="resetAllBtn" title="Сбросить банки всех 4 игр до 200 фишек">
+            ♻ Сбросить банки (200 🪙)
+          </button>
+        </div>
+      </section>
+
+      <section class="cards-grid" aria-label="Список игр">
+        <!-- Stack -->
+        <article class="game-card card-stack" data-launch="stack">
+          <div class="card-top">
+            <div class="game-emblem emblem-stack" aria-hidden="true">🧱</div>
+            <div class="card-badges">
+              <span class="tech-tag">2.5D Изометрия</span>
+              <span class="status-tag" id="statusStack">В игре</span>
+            </div>
+          </div>
+
+          <h2 class="card-title">STACK: Золотое Казино</h2>
+          <p class="card-desc">
+            Складывайте блоки всё точнее, ловите золотые слоты каждые 5 этажей и успейте забрать куш до таймера дилера.
+          </p>
+
+          <ul class="feature-list">
+            <li>⏱ Таймер дилера <strong>6.5с</strong> на ход и «Нервный ход»</li>
+            <li>☠️ Проклятые этажи, грубый срез −25%, щит от промаха</li>
+            <li>💰 Кэшаут (<strong>C</strong>) с 6-го этажа • старт ×0.40</li>
+          </ul>
+
+          <div class="card-stats">
+            <div class="stat-pill">
+              <span>Банк</span>
+              <strong id="bankStack">200 / 1000 🪙</strong>
+            </div>
+            <div class="stat-pill">
+              <span>Рекорд</span>
+              <strong id="bestStack">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="play-btn" data-launch="stack">Играть в Stack</button>
+        </article>
+
+        <!-- Трасса Z Шутер -->
+        <article class="game-card card-trassa" data-launch="trassa">
+          <div class="card-top">
+            <div class="game-emblem emblem-trassa" aria-hidden="true">🔫</div>
+            <div class="card-badges">
+              <span class="tech-tag">3D WebGL • .glb</span>
+              <span class="status-tag" id="statusTrassa">В игре</span>
+            </div>
+          </div>
+
+          <h2 class="card-title">Трасса Z: Ставка на Выживание</h2>
+          <p class="card-desc">
+            Ведите отряд спецназа по 3D-шоссе через орды зомби и боссов, расстреливайте проклятые врата и объезжайте мины.
+          </p>
+
+          <ul class="feature-list">
+            <li>🚧 Прорыв <strong>3 зомби</strong> или <strong>1 босса</strong> — поражение</li>
+            <li>🎰 Золотые врата, 3D-кислота, дорожные мины и щит</li>
+            <li>🚁 Эвакуация (<strong>C</strong>) со 2-й волны при куше ≥ ×1.15</li>
+          </ul>
+
+          <div class="card-stats">
+            <div class="stat-pill">
+              <span>Банк</span>
+              <strong id="bankTrassa">200 / 1000 🪙</strong>
+            </div>
+            <div class="stat-pill">
+              <span>Рекорд</span>
+              <strong id="bestTrassa">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="play-btn" data-launch="trassa">Играть в Трасса Z</button>
+        </article>
+
+        <!-- Flappy Bird -->
+        <article class="game-card card-flappy" data-launch="flappy">
+          <div class="card-top">
+            <div class="game-emblem emblem-flappy" aria-hidden="true">🐦</div>
+            <div class="card-badges">
+              <span class="tech-tag">3D WebGL • .glb</span>
+              <span class="status-tag" id="statusFlappy">В игре</span>
+            </div>
+          </div>
+
+          <h2 class="card-title">Flappy Casino 3D</h2>
+          <p class="card-desc">
+            Маневрируйте между движущимися 3D-трубами, ловите щиты и слот-ворота, избегая красных мин и свинцовых крыльев.
+          </p>
+
+          <ul class="feature-list">
+            <li>💨 Порывы ветра, движущиеся трубы и смертельный потолок</li>
+            <li>💀 Красные мины-черепа, 3 окраса птицы, День/Закат/Ночь</li>
+            <li>💰 Кэшаут (<strong>C</strong>) после 7 труб • старт ×0.40</li>
+          </ul>
+
+          <div class="card-stats">
+            <div class="stat-pill">
+              <span>Банк</span>
+              <strong id="bankFlappy">200 / 1000 🪙</strong>
+            </div>
+            <div class="stat-pill">
+              <span>Рекорд</span>
+              <strong id="bestFlappy">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="play-btn" data-launch="flappy">Играть в Flappy Bird</button>
+        </article>
+
+        <!-- Змейка -->
+        <article class="game-card card-snake" data-launch="snake">
+          <div class="card-top">
+            <div class="game-emblem emblem-snake" aria-hidden="true">🐍</div>
+            <div class="card-badges">
+              <span class="tech-tag">2D Аркада</span>
+              <span class="status-tag" id="statusSnake">В игре</span>
+            </div>
+          </div>
+
+          <h2 class="card-title">Змейка: Казино и Риск</h2>
+          <p class="card-desc">
+            Понятная классическая 2D-змейка с ускорением, шипастыми минами, вишнями лихорадки ×1.5 и золотым пончиком-слотом.
+          </p>
+
+          <ul class="feature-list">
+            <li>⏳ Таймер голода <strong>16с</strong> без еды, до 10 мин на поле</li>
+            <li>🍒 Лихорадка ×1.5, 🍩 Мини-слот 🎰, ☠ Проклятые фишки</li>
+            <li>💰 Кэшаут (<strong>V</strong>) с 10 предметов • Классика / Портал</li>
+          </ul>
+
+          <div class="card-stats">
+            <div class="stat-pill">
+              <span>Банк</span>
+              <strong id="bankSnake">200 / 1000 🪙</strong>
+            </div>
+            <div class="stat-pill">
+              <span>Рекорд</span>
+              <strong id="bestSnake">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="play-btn" data-launch="snake">Играть в Змейку</button>
+        </article>
+      </section>
+    </main>
+
+    <!-- Область запущенной игры -->
+    <section class="stage-view hidden" id="stageView" aria-label="Активная игра">
+      <iframe
+        id="gameFrame"
+        title="Игровое окно"
+        src="about:blank"
+        allow="autoplay; fullscreen"
+      ></iframe>
+    </section>
+
+    <!-- Встроенное подтверждение сброса банков (без системного confirm) -->
+    <div class="modal-backdrop hidden" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <div class="modal-card">
+        <h2 id="resetModalTitle">Сбросить все банки до 200 🪙?</h2>
+        <p>Баланс фишек во всех четырёх играх вернётся к стартовым <strong>200 🪙</strong>, а статус VIP будет снят. Рекорды очков сохранятся.</p>
+        <div class="modal-actions">
+          <button type="button" class="modal-btn modal-confirm" id="confirmResetBtn">Да, сбросить</button>
+          <button type="button" class="modal-btn modal-cancel" id="cancelResetBtn">Отмена</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

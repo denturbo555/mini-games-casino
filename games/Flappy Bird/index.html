@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Flappy Casino 3D — WebGL Аркада</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="assets/models_bundle.js"></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-bar" aria-label="Панель управления">
+      <div class="brand">
+        <span id="brandDot" class="brand-dot" aria-hidden="true"></span>
+        <h1 class="brand-title">Flappy Casino <span class="brand-tag">3D</span></h1>
+      </div>
+
+      <div class="bank-pill" title="Ваш баланс фишек">
+        <span class="coin-dot" aria-hidden="true">🪙</span>
+        <strong id="bankValue">200</strong>
+      </div>
+
+      <div class="toolbar">
+        <button id="skinBtn" class="tool-btn" type="button" title="Сменить окрас птицы (S)" aria-label="Сменить окрас птицы">
+          <span id="skinSwatch" class="skin-swatch" aria-hidden="true"></span>
+          <span id="skinLabel">Жёлтая</span>
+        </button>
+        <button id="themeBtn" class="tool-btn" type="button" title="Сменить время суток (T)" aria-label="Сменить время суток">
+          <span id="themeIcon" class="tool-icon" aria-hidden="true">☀</span>
+          <span id="themeLabel">Авто</span>
+        </button>
+        <button id="pauseBtn" class="tool-btn" type="button" title="Пауза (P)" aria-label="Пауза" disabled>
+          <span class="tool-icon" aria-hidden="true">❚❚</span>
+        </button>
+        <button id="soundBtn" class="tool-btn" type="button" title="Звук (M)" aria-label="Переключить звук" aria-pressed="true">
+          <span id="soundIcon" class="tool-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="stage-wrap" aria-label="Игровое 3D-поле">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Живой игровой HUD казино -->
+      <div id="casinoHud" class="casino-hud hidden">
+        <div class="hud-top-row">
+          <div class="pot-box">
+            <span class="pot-caption">КУШ</span>
+            <strong id="hudPot" class="pot-amount">0 🪙</strong>
+            <span id="hudMult" class="pot-mult">1.00×</span>
+          </div>
+
+          <div id="liveScoreHud" class="live-score" aria-live="polite">0</div>
+
+          <div id="hudEffects" class="hud-effects">
+            <span id="badgeShield" class="fx-badge fx-shield hidden">🛡 Щит</span>
+            <span id="badgeWide" class="fx-badge fx-wide hidden">📏 Шире: 3</span>
+            <span id="badgeLead" class="fx-badge fx-lead hidden">⚓ Свинец: 4.0с</span>
+            <span id="badgeWind" class="fx-badge fx-wind hidden">💨 Ветер!</span>
+          </div>
+        </div>
+
+        <!-- Мини-слот 3 барабана -->
+        <div id="slotPopup" class="slot-popup hidden" aria-live="polite">
+          <div class="slot-title">🎰 СЛОТ-ВОРОТА</div>
+          <div class="slot-reels">
+            <span id="reel0" class="slot-reel">🎰</span>
+            <span id="reel1" class="slot-reel">🪙</span>
+            <span id="reel2" class="slot-reel">🛡</span>
+          </div>
+          <div id="slotResultText" class="slot-result">Крутим барабан...</div>
+        </div>
+
+        <!-- Всплывающее событие -->
+        <div id="hudToast" class="hud-toast hidden"></div>
+
+        <!-- Кнопка Cash Out -->
+        <div class="hud-bottom-row">
+          <button id="cashOutBtn" class="cashout-btn" type="button" disabled>
+            <span id="cashOutLabel">Ещё 7 тр. до кэшаута</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Стартовый экран -->
+      <div id="startOverlay" class="overlay overlay-visible" role="dialog" aria-labelledby="startTitle">
+        <div class="card start-card">
+          <div class="card-badge">КАЗИНО 3D • WEBGL</div>
+          <h2 id="startTitle" class="game-heading">Flappy Casino</h2>
+          <p class="subtitle">Ставьте фишки, собирайте куш и успейте забрать до аварии!</p>
+
+          <div class="bet-panel">
+            <div class="bet-header">
+              <span>Ставка (Банк: <strong id="startBankText">200</strong> / 1000 🪙)</span>
+            </div>
+            <div id="bankruptStartBanner" class="bankrupt-banner hidden">
+              💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+            </div>
+            <div id="startBetGroup" class="bet-options" role="group" aria-label="Выбор ставки">
+              <button class="bet-chip" type="button" data-bet="10">10</button>
+              <button class="bet-chip is-active" type="button" data-bet="25">25</button>
+              <button class="bet-chip" type="button" data-bet="50">50</button>
+              <button class="bet-chip" type="button" data-bet="100">100</button>
+              <button class="bet-chip bet-allin" type="button" data-bet="allin">Ва-банк</button>
+            </div>
+          </div>
+
+          <div class="skin-picker" role="group" aria-label="Выбор птицы">
+            <span class="skin-picker-label">Птица:</span>
+            <div class="skin-options">
+              <button class="skin-chip is-active" type="button" data-skin="yellow">
+                <span class="chip-dot chip-yellow" aria-hidden="true"></span>Жёлтая
+              </button>
+              <button class="skin-chip" type="button" data-skin="blue">
+                <span class="chip-dot chip-blue" aria-hidden="true"></span>Синяя
+              </button>
+              <button class="skin-chip" type="button" data-skin="red">
+                <span class="chip-dot chip-red" aria-hidden="true"></span>Красная
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-hint">
+            <div class="hint-row">
+              <span class="key-pill">Пробел / W / ↑ / Клик</span>
+              <span class="key-pill">C — Забрать куш</span>
+            </div>
+            <p class="hint-caption">🪙 +6 и +0.12× • 🎰 Слот (бонусы и налоги) • 🛡 Щит • 💀 Мины</p>
+          </div>
+
+          <div id="startBestWrap" class="start-best hidden">
+            <span>Рекорд:</span>
+            <strong id="startBestScore">0</strong>
+          </div>
+
+          <button id="startBtn" class="primary-btn" type="button">Поставить и лететь</button>
+        </div>
+      </div>
+
+      <!-- Экран паузы -->
+      <div id="pauseOverlay" class="overlay" role="dialog" aria-labelledby="pauseTitle" aria-hidden="true">
+        <div class="card pause-card">
+          <h2 id="pauseTitle" class="panel-heading">Пауза</h2>
+          <p class="subtitle">Ставка на кону. Соберитесь перед рывком!</p>
+          <div class="btn-stack">
+            <button id="resumeBtn" class="primary-btn" type="button">Продолжить</button>
+            <button id="pauseRestartBtn" class="secondary-btn" type="button">Заново</button>
+          </div>
+          <p class="hint-caption">Нажмите <strong>P</strong> или <strong>Пробел</strong>, чтобы продолжить</p>
+        </div>
+      </div>
+
+      <!-- Риск-игра «Красное / Чёрное ×2» после Cash Out -->
+      <div id="riskOverlay" class="overlay" role="dialog" aria-labelledby="riskTitle" aria-hidden="true">
+        <div class="card risk-card">
+          <div class="card-badge badge-gold">УДАЧНЫЙ КЭШАУТ!</div>
+          <h2 id="riskTitle" class="panel-heading">Риск-игра ×2</h2>
+          <p class="subtitle">Удвойте выигрыш в «Красное / Чёрное» или заберите в банк!</p>
+
+          <div class="risk-pot-display">
+            <span class="board-label">Чистый выигрыш (−10% комиссия зала)</span>
+            <strong id="riskWinAmount" class="risk-win-val">0 🪙</strong>
+            <span id="riskRakeNote" class="risk-rake-note">Комиссия зала 10% удержана</span>
+          </div>
+
+          <div id="riskRouletteCard" class="risk-deck-card">
+            <span id="riskCardSymbol" class="risk-card-symbol">?</span>
+          </div>
+          <p id="riskStatusText" class="risk-status">Шанс ×2: 42.5% • 🟢 ЗЕРО (0) — 15% забирает зал</p>
+
+          <div class="risk-btn-row">
+            <button id="riskRedBtn" class="risk-choice-btn risk-red" type="button">🔴 Красное ×2</button>
+            <button id="riskBlackBtn" class="risk-choice-btn risk-black" type="button">⚫ Чёрное ×2</button>
+          </div>
+
+          <button id="riskTakeBtn" class="primary-btn" type="button">Забрать в банк</button>
+        </div>
+      </div>
+
+      <!-- Экран окончания раунда с медалью и ставкой -->
+      <div id="gameOverOverlay" class="overlay" role="dialog" aria-labelledby="gameOverTitle" aria-hidden="true">
+        <div class="card gameover-card">
+          <h2 id="gameOverTitle" class="gameover-heading">Раунд окончен</h2>
+          <p id="roundFinanceLine" class="finance-line finance-loss">Ставка сгорела</p>
+
+          <div class="medal-board">
+            <div class="medal-slot">
+              <span class="board-label">Медаль</span>
+              <div id="medalDisc" class="medal-disc medal-none" aria-hidden="true">
+                <span id="medalGlyph" class="medal-glyph">—</span>
+              </div>
+              <span id="medalName" class="medal-name">Без медали</span>
+              <span id="medalReq" class="medal-req">От 10 очков</span>
+            </div>
+
+            <div class="score-column">
+              <div class="score-stat">
+                <span class="board-label">Счёт</span>
+                <strong id="finalScore" class="board-value">0</strong>
+              </div>
+              <div class="score-stat">
+                <div class="best-label-row">
+                  <span class="board-label">Рекорд</span>
+                  <span id="newRecordBadge" class="new-badge hidden">НОВЫЙ!</span>
+                </div>
+                <strong id="bestScore" class="board-value">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="bet-panel bet-panel-compact">
+            <div class="bet-header">
+              <span>Ставка (Банк: <strong id="overBankText">200</strong> / 1000 🪙)</span>
+            </div>
+            <div id="bankruptOverBanner" class="bankrupt-banner hidden">
+              💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+            </div>
+            <div id="overBetGroup" class="bet-options" role="group" aria-label="Ставка на следующий раунд">
+              <button class="bet-chip" type="button" data-bet="10">10</button>
+              <button class="bet-chip is-active" type="button" data-bet="25">25</button>
+              <button class="bet-chip" type="button" data-bet="50">50</button>
+              <button class="bet-chip" type="button" data-bet="100">100</button>
+              <button class="bet-chip bet-allin" type="button" data-bet="allin">Ва-банк</button>
+            </div>
+          </div>
+
+          <button id="restartBtn" class="primary-btn" type="button">Заново</button>
+          <p class="hint-caption">Нажмите <strong>Пробел</strong> или кликните по экрану</p>
+        </div>
+      </div>
+
+      <!-- Экран победы над казино -->
+      <div id="victoryOverlay" class="overlay" role="dialog" aria-labelledby="victoryTitle" aria-hidden="true">
+        <div class="card gameover-card">
+          <div class="card-badge badge-gold">КОНЕЦ ИГРЫ • ПОБЕДА</div>
+          <h2 id="victoryTitle" class="gameover-heading">🏆 КАЗИНО ПОКОРЕНО!</h2>
+          <p class="subtitle">Вы достигли цели в 1000+ фишек и обыграли воздушный зал!</p>
+          <div class="risk-pot-display">
+            <span class="board-label">Фишек в банке</span>
+            <strong id="victoryBankText" class="risk-win-val">1000 🪙</strong>
+            <span id="victoryStatsText" class="risk-rake-note">Рекорд: 0</span>
+          </div>
+          <div class="btn-stack">
+            <button id="victoryVipBtn" class="primary-btn" type="button">Продолжить (VIP-режим)</button>
+            <button id="victoryResetBtn" class="secondary-btn" type="button">Новая игра (сброс 200 🪙)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-legend">
+      <span>Кэшаут: <strong>C</strong> (после 7 труб, комиссия зала 10%) • Медали: 10+ / 20+ / 30+ / 40+</span>
+    </footer>
+  </main>
+</body>
+</html>

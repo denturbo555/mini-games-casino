@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Змейка: Казино и Риск</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M16 42c0-8 8-8 14-8s10-4 10-12' fill='none' stroke='%2322c55e' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='20' r='7' fill='%2334d399'/%3E%3Ccircle cx='42' cy='18' r='1.8' fill='%230b1120'/%3E%3Ccircle cx='22' cy='18' r='6' fill='%23fbbf24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="hud" aria-label="Панель казино и игры">
+      <div class="hud-top-row">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <div class="brand-text">
+            <h1>Змейка: Казино</h1>
+            <span class="mode-badge" id="modeBadge">Нормально · Классика</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" class="btn btn-gold btn-cashout" id="cashOutBtn" title="Забрать чистый куш за вычетом комиссии зала 10% (клавиша V)" disabled>Куш (0/10)</button>
+          <button type="button" class="btn btn-icon" id="soundBtn" aria-label="Звук включён" title="Включить / выключить звук (M)">
+            <span id="soundIcon" aria-hidden="true">🔊</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="pauseBtn" title="Пауза (P или Пробел)" disabled>Пауза</button>
+          <button type="button" class="btn btn-secondary" id="restartHudBtn" title="Начать заново (R)">Заново</button>
+        </div>
+      </div>
+
+      <div class="scores">
+        <div class="score-box score-box--chips">
+          <span class="score-label">Фишки</span>
+          <span class="score-value" id="chipsValue">200</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Ставка</span>
+          <span class="score-value" id="betValue">25</span>
+        </div>
+        <div class="score-box score-box--pot" id="potBox">
+          <span class="score-label">Пот</span>
+          <span class="score-value" id="potValue">0</span>
+        </div>
+        <div class="score-box score-box--mult">
+          <span class="score-label">Множ.</span>
+          <span class="score-value" id="multValue">×0.40</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">Счёт</span>
+          <span class="score-value" id="scoreValue">0</span>
+        </div>
+        <div class="score-box score-box--best">
+          <span class="score-label">Рекорд</span>
+          <span class="score-value" id="bestScoreValue">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="board-stage" aria-label="Игровое поле">
+      <div class="board-frame" id="boardFrame">
+        <canvas id="gameCanvas" width="600" height="600" aria-label="2D поле игры Змейка Казино"></canvas>
+
+        <!-- Живые статусы эффектов -->
+        <div class="status-pills" id="statusPills" aria-live="polite">
+          <span class="status-pill status-pill--fever hidden" id="feverPill">🔥 Лихорадка ×1.5: 8.0с</span>
+          <span class="status-pill status-pill--shield hidden" id="shieldPill">🛡️ Щит активен</span>
+          <span class="status-pill status-pill--turbo hidden" id="turboPill">⚡ Турбо ×1.55: 7.0с</span>
+          <span class="status-pill status-pill--hunger hidden" id="hungerPill">⏳ Голод: 6.0с</span>
+        </div>
+
+        <!-- Мини-слот 3 барабана (при сборе Золотого пончика) -->
+        <div class="slot-popup hidden" id="slotPopup" aria-live="polite">
+          <div class="slot-header">🎰 МИНИ-СЛОТ</div>
+          <div class="slot-reels">
+            <div class="slot-reel" id="slotReel0">?</div>
+            <div class="slot-reel" id="slotReel1">?</div>
+            <div class="slot-reel" id="slotReel2">?</div>
+          </div>
+          <div class="slot-result" id="slotResultText">Крутим барабаны...</div>
+        </div>
+
+        <!-- Всплывающее уведомление ловушки / события -->
+        <div class="event-toast hidden" id="eventToast" aria-live="polite"></div>
+
+        <!-- Стартовый экран -->
+        <div class="overlay" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+          <div class="overlay-card">
+            <h2 class="overlay-title" id="startTitle">Змейка: Казино</h2>
+            <p class="overlay-subtitle">Делайте ставку, копите множитель, обходите шипастые мины и ловушки дилера!</p>
+
+            <div class="bank-strip">
+              <span>Ваш банк: <strong id="startBankValue">200</strong> / 1000 🪙</span>
+            </div>
+            <div class="bankrupt-banner hidden" id="bankruptStartBanner">
+              💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+            </div>
+
+            <div class="settings-group">
+              <div class="setting-row">
+                <span class="setting-label">Ставка</span>
+                <div class="segmented segmented-bet" data-setting="bet" role="group" aria-label="Выбор ставки">
+                  <button type="button" class="seg-btn" data-value="10">10</button>
+                  <button type="button" class="seg-btn active" data-value="25">25</button>
+                  <button type="button" class="seg-btn" data-value="50">50</button>
+                  <button type="button" class="seg-btn" data-value="100">100</button>
+                  <button type="button" class="seg-btn" data-value="allin">Ва-банк</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <span class="setting-label">Скорость</span>
+                <div class="segmented" data-setting="speed" role="group" aria-label="Выбор скорости">
+                  <button type="button" class="seg-btn" data-value="slow">Медленно</button>
+                  <button type="button" class="seg-btn active" data-value="normal">Нормально</button>
+                  <button type="button" class="seg-btn" data-value="fast">Быстро</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <span class="setting-label">Режим стен</span>
+                <div class="segmented" data-setting="wall" role="group" aria-label="Выбор режима стен">
+                  <button type="button" class="seg-btn active" data-value="classic">Классика</button>
+                  <button type="button" class="seg-btn" data-value="portal">Портал</button>
+                </div>
+              </div>
+
+              <p class="setting-hint" id="wallHintStart">Классика: столкновение со стеной завершает игру.</p>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-lg" id="startBtn">Сделать ставку и играть</button>
+            <p class="controls-hint">WASD / Стрелки · <kbd>V</kbd> — забрать куш · <kbd>P</kbd> — пауза</p>
+          </div>
+        </div>
+
+        <!-- Экран паузы -->
+        <div class="overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+          <div class="overlay-card">
+            <h2 class="overlay-title" id="pauseTitle">Пауза</h2>
+            <p class="overlay-subtitle" id="pauseMeta">Скорость: Нормально · Стены: Классика</p>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="resumeBtn">Продолжить</button>
+              <button type="button" class="btn btn-secondary" id="pauseRestartBtn">Заново</button>
+              <button type="button" class="btn btn-ghost" id="pauseMenuBtn">В меню</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Экран Cash Out и игры на риск «Красное / Чёрное ×2» -->
+        <div class="overlay hidden" id="cashoutOverlay" role="dialog" aria-modal="true" aria-labelledby="cashoutTitle">
+          <div class="overlay-card">
+            <div class="record-badge" id="cashoutBadge">Куш зафиксирован!</div>
+            <h2 class="overlay-title" id="cashoutTitle">Забрать куш</h2>
+            <p class="overlay-subtitle" id="cashoutSubtitle">Заберите фишки сейчас или рискните на Красное / Чёрное, чтобы удвоить выигрыш!</p>
+
+            <div class="risk-pot-display">
+              <span class="risk-pot-label">Чистый куш к выводу (−10% комиссия зала)</span>
+              <span class="risk-pot-value" id="riskPotValue">0 🪙</span>
+              <span class="setting-hint" id="riskRakeBreakdown" style="text-align:center;">Пот: 0 🪙 · Комиссия зала 10%: 0 🪙</span>
+            </div>
+
+            <div class="risk-roulette" id="riskRoulette">
+              <div class="risk-chip" id="riskChipIcon">🎲</div>
+              <div class="risk-status" id="riskStatusText">Шанс удвоения 42.5% (15% сектор 🟢 ЗЕРО)</div>
+            </div>
+
+            <div class="risk-buttons" id="riskChoiceGroup">
+              <button type="button" class="btn btn-risk-red" id="riskRedBtn">🔴 Красное ×2</button>
+              <button type="button" class="btn btn-risk-black" id="riskBlackBtn">⚫ Чёрное ×2</button>
+            </div>
+
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-gold btn-lg" id="collectPotBtn">Забрать фишки</button>
+              <button type="button" class="btn btn-primary btn-lg hidden" id="riskPlayAgainBtn">Играть снова</button>
+              <button type="button" class="btn btn-ghost hidden" id="riskMenuBtn">В меню</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Экран окончания игры -->
+        <div class="overlay hidden" id="gameOverOverlay" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+          <div class="overlay-card">
+            <div class="record-badge hidden" id="newRecordBadge">Новый рекорд!</div>
+            <h2 class="overlay-title" id="gameOverTitle">Игра окончена</h2>
+            <p class="overlay-subtitle" id="gameOverReason">Столкновение со стеной</p>
+
+            <div class="final-stats final-stats--3">
+              <div class="final-stat">
+                <span class="final-stat-label">Счёт</span>
+                <span class="final-stat-value" id="finalScore">0</span>
+              </div>
+              <div class="final-stat">
+                <span class="final-stat-label">Сгорело</span>
+                <span class="final-stat-value final-stat-value--danger" id="finalBurned">0</span>
+              </div>
+              <div class="final-stat">
+                <span class="final-stat-label">Рекорд</span>
+                <span class="final-stat-value final-stat-value--gold" id="finalBestScore">0</span>
+              </div>
+            </div>
+
+            <div class="bank-strip">
+              <span>Банк: <strong id="gameOverBankValue">200</strong> / 1000 🪙</span>
+            </div>
+            <div class="bankrupt-banner hidden" id="bankruptOverBanner">
+              💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+            </div>
+
+            <div class="settings-group settings-group--compact">
+              <div class="setting-row">
+                <span class="setting-label">Ставка</span>
+                <div class="segmented segmented-bet" data-setting="bet" role="group" aria-label="Ставка">
+                  <button type="button" class="seg-btn" data-value="10">10</button>
+                  <button type="button" class="seg-btn active" data-value="25">25</button>
+                  <button type="button" class="seg-btn" data-value="50">50</button>
+                  <button type="button" class="seg-btn" data-value="100">100</button>
+                  <button type="button" class="seg-btn" data-value="allin">Ва-банк</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">Скорость</span>
+                <div class="segmented" data-setting="speed" role="group" aria-label="Скорость">
+                  <button type="button" class="seg-btn" data-value="slow">Медленно</button>
+                  <button type="button" class="seg-btn active" data-value="normal">Нормально</button>
+                  <button type="button" class="seg-btn" data-value="fast">Быстро</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">Режим стен</span>
+                <div class="segmented" data-setting="wall" role="group" aria-label="Режим стен">
+                  <button type="button" class="seg-btn active" data-value="classic">Классика</button>
+                  <button type="button" class="seg-btn" data-value="portal">Портал</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="gameOverRestartBtn">Заново</button>
+              <button type="button" class="btn btn-ghost" id="gameOverMenuBtn">В меню</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Экран победы над казино -->
+        <div class="overlay hidden" id="victoryOverlay" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+          <div class="overlay-card">
+            <div class="record-badge">Конец игры • Победа</div>
+            <h2 class="overlay-title" id="victoryTitle">🏆 Казино покорено!</h2>
+            <p class="overlay-subtitle">Вы набрали 1000+ фишек и обыграли зал!</p>
+            <div class="risk-pot-display">
+              <span class="risk-pot-label">Фишек в банке</span>
+              <span class="risk-pot-value" id="victoryBankValue">1000 🪙</span>
+              <span class="setting-hint" id="victoryStatsText" style="text-align:center;">Рекорд: 0</span>
+            </div>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="victoryVipBtn">Продолжить (VIP-режим)</button>
+              <button type="button" class="btn btn-ghost" id="victoryResetBtn">Новая игра (сброс 200 🪙)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Экранная крестовина (D-pad) -->
+    <section class="controls-bar" aria-label="Экранное управление">
+      <div class="dpad" id="dpad" role="group" aria-label="Крестовина управления">
+        <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Вверх">▲</button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Влево">◀</button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Вниз">▼</button>
+        <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Вправо">▶</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-xs dpad-toggle" id="dpadToggleBtn" aria-expanded="true">Скрыть кнопки</button>
+    </section>
+  </main>
+</body>
+</html>

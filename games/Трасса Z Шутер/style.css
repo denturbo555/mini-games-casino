@@ -1,0 +1,771 @@
+:root {
+  --bg-deep: #0b0e13;
+  --bg-panel: #141922;
+  --bg-card: #1b222e;
+  --border-steel: #2e3848;
+  --text-main: #edf2f7;
+  --text-muted: #93a1b5;
+  --amber: #f59e0b;
+  --amber-bright: #fbbf24;
+  --gold: #fde047;
+  --cyan: #22d3ee;
+  --blue: #3b82f6;
+  --emerald: #10b981;
+  --crimson: #ef4444;
+  --font-ui: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: radial-gradient(circle at top center, #221715 0%, #090b0f 75%);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-shell {
+  height: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
+  color: #11161d;
+  font-weight: 900;
+  font-size: 21px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+  border: 1px solid #fef08a;
+}
+
+.brand-text h1 {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.brand-text .subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bank-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(27, 34, 46, 0.95);
+  border: 1px solid #b45309;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.14);
+}
+
+.chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a 25%, #f59e0b 100%);
+  border: 1.5px dashed #78350f;
+}
+
+.hud-btn {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-steel);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.08s, box-shadow 0.2s;
+}
+
+.hud-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  background: #232c3b;
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cashout-btn.ready {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #06281e;
+  border-color: #6ee7b7;
+  font-weight: 900;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
+  animation: pulseCash 1.4s infinite ease-in-out;
+}
+
+@keyframes pulseCash {
+  0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.45); }
+  50% { box-shadow: 0 0 22px rgba(110, 231, 183, 0.85); }
+}
+
+.hud-btn.is-muted {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.hud-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 1.8fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hud-card {
+  background: rgba(20, 25, 34, 0.92);
+  border: 1px solid var(--border-steel);
+  border-radius: 8px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.hud-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.hud-value {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.accent-amber { color: var(--amber-bright); }
+.accent-gold { color: var(--gold); }
+.accent-cyan { color: var(--cyan); }
+.accent-emerald { color: #34d399; }
+
+.hud-card-wide {
+  gap: 4px;
+}
+
+.wave-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.weapon-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #11161d;
+  background: linear-gradient(90deg, #38bdf8, #22d3ee);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.wave-bar-track {
+  height: 7px;
+  border-radius: 99px;
+  background: #0e131a;
+  border: 1px solid #2a3444;
+  overflow: hidden;
+}
+
+.wave-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--amber), #f97316, var(--crimson));
+  transition: width 0.18s linear;
+}
+
+.stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canvas-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #394457;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: #171311;
+}
+
+#gameCanvas,
+#hudOverlayCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#gameCanvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#hudOverlayCanvas {
+  pointer-events: none;
+}
+
+/* Мини-слот рулетка HUD */
+.slot-popup {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, calc(100% - 28px));
+  background: linear-gradient(180deg, rgba(24, 18, 12, 0.96), rgba(14, 17, 25, 0.96));
+  border: 2px solid #fbbf24;
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), 0 0 24px rgba(251, 191, 36, 0.35);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.slot-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.slot-reels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.slot-reel {
+  background: #0b0f17;
+  border: 1.5px solid #475569;
+  border-radius: 8px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7);
+}
+
+.slot-reel.locked {
+  border-color: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
+}
+
+.slot-result {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+  text-transform: uppercase;
+}
+
+/* Оверлеи */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 11, 16, 0.80);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 10;
+  overflow-y: auto;
+}
+
+.overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.overlay-card {
+  width: 100%;
+  max-width: 440px;
+  background: linear-gradient(180deg, #1b222d 0%, #121720 100%);
+  border: 1px solid #39465a;
+  border-radius: 14px;
+  padding: 18px 18px 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  position: relative;
+  overflow: hidden;
+}
+
+.overlay-card.compact {
+  max-width: 340px;
+}
+
+.hazard-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f59e0b,
+    #f59e0b 12px,
+    #14181f 12px,
+    #14181f 24px
+  );
+}
+
+.overlay-card h2 {
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: var(--amber-bright);
+  text-shadow: 0 2px 10px rgba(245, 158, 11, 0.3);
+}
+
+.overlay-card .lead {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+
+/* Казино панель ставок */
+.casino-panel {
+  margin-top: 12px;
+  background: rgba(11, 15, 22, 0.85);
+  border: 1px solid #b45309;
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.casino-panel.compact-panel {
+  margin-top: 10px;
+  padding: 8px 10px;
+}
+
+.bank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rebuy-btn {
+  background: linear-gradient(135deg, #22d3ee, #0284c7);
+  color: #082f49;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rebuy-btn:hover {
+  filter: brightness(1.1);
+}
+
+.bet-label {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.bet-row {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.bet-btn {
+  background: #1e2736;
+  color: var(--text-main);
+  border: 1px solid #364357;
+  border-radius: 6px;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.bet-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.bet-btn.active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #11161d;
+  border-color: #fde047;
+}
+
+.bet-btn.allin.active {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  border-color: #fca5a5;
+}
+
+.bet-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bet-summary {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #e2e8f0;
+  text-align: center;
+}
+
+.bet-summary strong {
+  color: var(--gold);
+  font-family: var(--font-mono);
+}
+
+/* Риск-игра Красное / Чёрное */
+.risk-pot-box {
+  margin-top: 12px;
+  background: rgba(11, 15, 22, 0.88);
+  border: 1px solid #ca8a04;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.risk-pot-box span {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.risk-pot-box strong {
+  font-family: var(--font-mono);
+  font-size: 26px;
+}
+
+.risk-pot-box em {
+  font-style: normal;
+  font-size: 12px;
+  color: #34d399;
+  font-weight: 700;
+}
+
+.roulette-strip {
+  margin-top: 12px;
+}
+
+.roulette-wheel {
+  padding: 12px;
+  border-radius: 9px;
+  background: #0d1219;
+  border: 2px solid #475569;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #e2e8f0;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.roulette-wheel.is-red {
+  background: linear-gradient(135deg, #991b1b, #dc2626);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+.roulette-wheel.is-black {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  border-color: #94a3b8;
+  color: #f8fafc;
+}
+
+.roulette-wheel.is-zero {
+  background: linear-gradient(135deg, #14532d, #16a34a);
+  border-color: #86efac;
+  color: #f0fdf4;
+}
+
+.risk-actions {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.risk-btn {
+  padding: 11px 10px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.15s;
+}
+
+.risk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.red-btn {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  border-color: #fca5a5;
+}
+
+.black-btn {
+  background: linear-gradient(135deg, #334155, #0f172a);
+  color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.info-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  text-align: left;
+}
+
+.info-box {
+  background: rgba(11, 15, 21, 0.72);
+  border: 1px solid #2b3545;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.info-box strong {
+  display: block;
+  color: var(--cyan);
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.info-box em {
+  color: #fca5a5;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.stats-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.stat-item {
+  background: rgba(11, 15, 21, 0.75);
+  border: 1px solid #2b3545;
+  border-radius: 8px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-item span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.stat-item strong {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: #fff;
+}
+
+.record-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+  color: #11161d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.btn-stack {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.primary-btn,
+.secondary-btn,
+.emerald-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  border: none;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.15s;
+}
+
+.btn-stack .primary-btn,
+.btn-stack .secondary-btn,
+.btn-stack .emerald-btn {
+  margin-top: 0;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #11161d;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+}
+
+.emerald-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #052e1e;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+}
+
+.secondary-btn {
+  background: #242e3d;
+  color: var(--text-main);
+  border: 1px solid #3c4b62;
+}
+
+.primary-btn:hover:not(:disabled),
+.secondary-btn:hover:not(:disabled),
+.emerald-btn:hover:not(:disabled),
+.risk-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.primary-btn:active:not(:disabled),
+.secondary-btn:active:not(:disabled),
+.emerald-btn:active:not(:disabled),
+.risk-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 6px 8px 8px;
+    gap: 6px;
+  }
+
+  .hud-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .hud-card-wide {
+    grid-column: 1 / -1;
+  }
+
+  .brand-text .subtitle {
+    display: none;
+  }
+}
+
+.bankrupt-banner {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(185, 28, 28, 0.28);
+  border: 1px solid rgba(248, 113, 113, 0.78);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>STACK: Золотое Казино — Изометрическая аркада</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <canvas id="gameCanvas" aria-label="Игровое поле STACK: Золотое Казино"></canvas>
+
+    <!-- Верхняя панель HUD -->
+    <header class="hud" aria-live="polite">
+      <div class="hud-left">
+        <div class="bank-pill" id="bankPill" title="Виртуальные фишки">
+          <span class="chip-dot" aria-hidden="true"></span>
+          <span class="pill-label">Фишки</span>
+          <span class="pill-value" id="bankValue">200</span>
+        </div>
+
+        <div class="best-pill" id="bestPill" title="Лучший результат">
+          <span class="pill-label">Рекорд</span>
+          <span class="pill-value" id="bestScoreValue">0</span>
+        </div>
+
+        <div class="status-pills" id="statusPills">
+          <div class="status-pill shield hidden" id="shieldPill" title="Щит от 1 промаха">🛡️ ×1</div>
+          <div class="status-pill curse hidden" id="cursePill" title="Штраф скорости">⚡ ×1.35</div>
+          <div class="status-pill timer hidden" id="turnTimerPill" title="Время дилера на ход">⏱ 6.5с</div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="score-display hidden" id="scoreDisplay">0</div>
+
+        <!-- Панель ставки и куша во время игры -->
+        <div class="pot-bar hidden" id="potBar">
+          <div class="pot-info">
+            <span class="pot-mult" id="potMultValue">×0.40</span>
+            <span class="pot-sep">•</span>
+            <span class="pot-amount">Куш: <strong id="potAmountValue">0</strong></span>
+          </div>
+          <button
+            type="button"
+            class="cashout-btn"
+            id="cashOutBtn"
+            disabled
+            title="Забрать куш с комиссией зала 10% (клавиша C)"
+          >
+            С 6 этажа
+          </button>
+        </div>
+
+        <!-- Баннер мини-слота на золотых этажах -->
+        <div class="slot-banner hidden" id="slotBanner" aria-live="assertive">
+          <div class="slot-header">🎰 ЗОЛОТОЙ СЛОТ</div>
+          <div class="slot-reels">
+            <span class="slot-reel" id="reel0">🎰</span>
+            <span class="slot-reel" id="reel1">🎰</span>
+            <span class="slot-reel" id="reel2">🎰</span>
+          </div>
+          <div class="slot-result" id="slotResultText">Крутим барабаны...</div>
+        </div>
+
+        <div class="floor-alert hidden" id="floorAlert">☠️ ПРОКЛЯТЫЙ ЭТАЖ — ТОЛЬКО ИДЕАЛЬНО!</div>
+        <div class="combo-badge hidden" id="comboBadge">ИДЕАЛЬНО!</div>
+      </div>
+
+      <div class="hud-right">
+        <button
+          type="button"
+          class="icon-btn"
+          id="soundBtn"
+          aria-label="Переключить звук"
+          title="Звук (M)"
+        >
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn hidden"
+          id="pauseBtn"
+          aria-label="Пауза"
+          title="Пауза (P)"
+        >
+          <svg id="pauseIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="playIcon" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Стартовый экран -->
+    <section class="overlay" id="startOverlay" aria-label="Стартовый экран">
+      <div class="card card-start">
+        <div class="casino-tag">ЗОЛОТОЕ КАЗИНО</div>
+        <h1 class="title">STACK</h1>
+        <p class="subtitle">Рискуйте фишками, ловите золотые слоты и забирайте куш вовремя</p>
+
+        <div class="bank-summary">
+          <span>Банк: <strong id="startBankValue">200</strong> / 1000 фишек</span>
+          <span class="dot-sep" aria-hidden="true">•</span>
+          <span>Рекорд: <strong id="startBestValue">0</strong></span>
+        </div>
+
+        <div class="bankrupt-banner hidden" id="bankruptStartBanner">
+          💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+        </div>
+
+        <div class="bet-section">
+          <div class="bet-title">Выберите ставку:</div>
+          <div class="bet-picker" data-picker="start">
+            <button type="button" class="bet-chip" data-bet="10">10</button>
+            <button type="button" class="bet-chip active" data-bet="25">25</button>
+            <button type="button" class="bet-chip" data-bet="50">50</button>
+            <button type="button" class="bet-chip" data-bet="100">100</button>
+            <button type="button" class="bet-chip bet-allin" data-bet="allin">Ва-банк</button>
+          </div>
+        </div>
+
+        <button type="button" class="primary-btn gold-btn" id="startBtn">Играть (ставка 25)</button>
+        <p class="hint">Пробел / Клик — сброс • C — забрать куш</p>
+      </div>
+    </section>
+
+    <!-- Экран паузы -->
+    <section class="overlay hidden" id="pauseOverlay" aria-label="Пауза">
+      <div class="card card-compact">
+        <h2 class="overlay-title">ПАУЗА</h2>
+        <p class="overlay-sub">
+          Этаж: <strong id="pauseScoreValue">0</strong> • Куш: <strong id="pausePotValue">0</strong>
+        </p>
+        <div class="btn-group">
+          <button type="button" class="primary-btn" id="resumeBtn">Продолжить</button>
+          <button type="button" class="secondary-btn" id="pauseRestartBtn">Сбросить раунд</button>
+        </div>
+        <p class="hint">P — продолжить • R — заново</p>
+      </div>
+    </section>
+
+    <!-- Экран Cash Out и риск-игры Красное / Чёрное ×2 -->
+    <section class="overlay hidden" id="cashOutOverlay" aria-label="Забрать куш и риск-игра">
+      <div class="card card-cashout">
+        <div class="casino-tag" id="cashOutTag">ВЫХОД С КУШЕМ</div>
+        <h2 class="overlay-title" id="cashOutTitle">ВАШ ВЫИГРЫШ</h2>
+
+        <div class="pot-showcase">
+          <span class="pot-big" id="cashOutPotValue">0</span>
+          <span class="pot-unit">фишек</span>
+        </div>
+        <div class="rake-note" id="cashOutRakeNote">Комиссия зала 10% учтена</div>
+
+        <div class="risk-card-wrap">
+          <div class="risk-card" id="riskCard">
+            <div class="risk-card-face risk-card-back">
+              <span class="card-emblem">♠ ♥</span>
+              <span class="card-question">×2 ?</span>
+            </div>
+            <div class="risk-card-face risk-card-front" id="riskCardFront">
+              <span class="card-suit" id="riskCardSuit">♥</span>
+              <span class="card-label" id="riskCardLabel">КРАСНОЕ</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="risk-status" id="riskStatusText">
+          Рискните в «Красное / Чёрное» для удвоения ×2 или заберите фишки сейчас!
+        </p>
+
+        <div class="risk-actions" id="riskChoiceRow">
+          <button type="button" class="risk-btn risk-red" id="riskRedBtn">♥ Красное ×2</button>
+          <button type="button" class="risk-btn risk-black" id="riskBlackBtn">♠ Чёрное ×2</button>
+        </div>
+
+        <button type="button" class="primary-btn gold-btn" id="collectSafeBtn">
+          Забрать фишки в банк
+        </button>
+
+        <!-- Секция выбора новой ставки после завершения риск-игры -->
+        <div class="post-round-controls hidden" id="cashOutNextWrap">
+          <div class="bank-summary compact">
+            <span>Банк: <strong id="cashOutBankValue">200</strong> / 1000 фишек</span>
+          </div>
+          <div class="bankrupt-banner hidden" id="bankruptCashOutBanner">
+            💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+          </div>
+          <div class="bet-picker" data-picker="cashout">
+            <button type="button" class="bet-chip" data-bet="10">10</button>
+            <button type="button" class="bet-chip active" data-bet="25">25</button>
+            <button type="button" class="bet-chip" data-bet="50">50</button>
+            <button type="button" class="bet-chip" data-bet="100">100</button>
+            <button type="button" class="bet-chip bet-allin" data-bet="allin">Ва-банк</button>
+          </div>
+          <button type="button" class="primary-btn gold-btn" id="cashOutPlayAgainBtn">
+            Играть снова
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Экран проигрыша (Крах башни) -->
+    <section class="overlay hidden" id="gameOverOverlay" aria-label="Конец игры">
+      <div class="card card-gameover">
+        <div class="new-record-badge hidden" id="newRecordBadge">НОВЫЙ РЕКОРД!</div>
+        <h2 class="overlay-title crash-title" id="gameOverTitle">КРАХ БАШНИ</h2>
+        <div class="lost-bet-note" id="lostBetNote">Ставка сгорела: -25 фишек</div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-label">Этаж</span>
+            <span class="stat-num" id="finalScoreValue">0</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-box">
+            <span class="stat-label">Рекорд</span>
+            <span class="stat-num" id="finalBestValue">0</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-box">
+            <span class="stat-label">Банк</span>
+            <span class="stat-num gold-num" id="finalBankValue">200</span>
+          </div>
+        </div>
+
+        <div class="extra-stats" id="extraStats">Макс. комбо: 0</div>
+
+        <div class="bankrupt-banner hidden" id="bankruptOverBanner">
+          💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+        </div>
+
+        <div class="bet-picker compact" data-picker="gameover">
+          <button type="button" class="bet-chip" data-bet="10">10</button>
+          <button type="button" class="bet-chip active" data-bet="25">25</button>
+          <button type="button" class="bet-chip" data-bet="50">50</button>
+          <button type="button" class="bet-chip" data-bet="100">100</button>
+          <button type="button" class="bet-chip bet-allin" data-bet="allin">Ва-банк</button>
+        </div>
+
+        <button type="button" class="primary-btn gold-btn" id="restartBtn">Играть снова</button>
+        <p class="hint">Нажмите Пробел или коснитесь экрана</p>
+      </div>
+    </section>
+
+    <!-- Экран победы над казино (Финал игры) -->
+    <section class="overlay hidden" id="victoryOverlay" aria-label="Победа над казино">
+      <div class="card card-cashout">
+        <div class="casino-tag">КОНЕЦ ИГРЫ • ПОБЕДА</div>
+        <h2 class="overlay-title">🏆 КАЗИНО ПОКОРЕНО!</h2>
+        <p class="risk-status">Вы достигли цели в 1000+ фишек и обыграли зал.</p>
+        <div class="pot-showcase">
+          <span class="pot-big" id="victoryBankValue">1000</span>
+          <span class="pot-unit">фишек в банке</span>
+        </div>
+        <p class="extra-stats" id="victoryStats">Лучшая башня: 0 этажей</p>
+        <div class="btn-group">
+          <button type="button" class="primary-btn gold-btn" id="victoryVipBtn">Продолжить (VIP-режим)</button>
+          <button type="button" class="secondary-btn" id="victoryResetBtn">Новая игра (сброс 200 🪙)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

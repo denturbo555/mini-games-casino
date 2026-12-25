@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Трасса Z: Ставка на Выживание</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/three.min.js" defer></script>
+  <script src="vendor/GLTFLoader.js" defer></script>
+  <script src="vendor/SkeletonUtils.js" defer></script>
+  <script src="assets/models_bundle.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">Z</span>
+        <div class="brand-text">
+          <h1>Трасса Z: Ставка на Выживание</h1>
+          <span class="subtitle">Казино-риск • 3D WebGL</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="bank-pill" title="Ваш банк фишек">
+          <span class="chip-dot"></span>
+          <span id="hudBank">200</span> фишек
+        </div>
+        <button id="btnCashout" class="hud-btn cashout-btn" type="button" disabled title="Эвакуация с кушем (C)">
+          Куш (C)
+        </button>
+        <button id="btnPause" class="hud-btn" type="button" title="Пауза (P)">Пауза (P)</button>
+        <button id="btnMute" class="hud-btn" type="button" title="Звук (M)">Звук: ВКЛ</button>
+      </div>
+    </header>
+
+    <section class="hud-strip" aria-label="Показатели рейда">
+      <div class="hud-card">
+        <span class="hud-label">Текущий куш</span>
+        <span id="hudPot" class="hud-value accent-gold">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Множитель</span>
+        <span id="hudMult" class="hud-value accent-emerald">×0.40</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Отряд / Щит</span>
+        <span id="hudSquad" class="hud-value accent-cyan">2 • 1</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Счёт / Рекорд</span>
+        <span id="hudScore" class="hud-value accent-amber">0</span>
+      </div>
+      <div class="hud-card hud-card-wide">
+        <div class="wave-row">
+          <span id="hudWave" class="hud-label">Волна 1</span>
+          <span id="hudWeapon" class="weapon-badge">ПП «Вихрь»</span>
+        </div>
+        <div class="wave-bar-track">
+          <div id="hudWaveBar" class="wave-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="hudOverlayCanvas"></canvas>
+
+        <!-- Мини-слот рулетка (HUD попап при входе в золотые врата) -->
+        <div id="slotPopup" class="slot-popup hidden" aria-live="polite">
+          <div class="slot-title">🎰 СЛОТ-РУЛЕТКА УДАЧИ</div>
+          <div class="slot-reels">
+            <div id="reel0" class="slot-reel">👥</div>
+            <div id="reel1" class="slot-reel">🔫</div>
+            <div id="reel2" class="slot-reel">🪙</div>
+          </div>
+          <div id="slotResultText" class="slot-result">КРУТИМ БАРАБАНЫ...</div>
+        </div>
+
+        <!-- Экран загрузки 3D моделей -->
+        <div id="overlayLoading" class="overlay visible">
+          <div class="overlay-card compact">
+            <div class="hazard-line"></div>
+            <h2>ЗАГРУЗКА 3D...</h2>
+            <p id="loadingStatus" class="lead">Подготовка моделей отряда и трассы...</p>
+          </div>
+        </div>
+
+        <!-- Экран старта и выбора ставки -->
+        <div id="overlayStart" class="overlay">
+          <div class="overlay-card">
+            <div class="hazard-line"></div>
+            <h2>СТАВКА НА ВЫЖИВАНИЕ</h2>
+            <p class="lead">Поставьте фишки на рейд, множьте куш в бою и успейте эвакуироваться (<strong>C</strong>) до гибели отряда.</p>
+
+            <div class="casino-panel">
+              <div class="bank-row">
+                <span>Ваш банк: <strong id="startBankVal" class="accent-gold">200 / 1000 фишек</strong></span>
+              </div>
+              <div id="bankruptStartBanner" class="bankrupt-banner hidden">
+                💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+              </div>
+
+              <div class="bet-label">Выберите ставку на рейд:</div>
+              <div id="betGroupStart" class="bet-row">
+                <button class="bet-btn" data-bet="10" type="button">10</button>
+                <button class="bet-btn" data-bet="25" type="button">25</button>
+                <button class="bet-btn active" data-bet="50" type="button">50</button>
+                <button class="bet-btn" data-bet="100" type="button">100</button>
+                <button class="bet-btn allin" data-bet="allin" type="button">Ва-банк</button>
+              </div>
+              <div class="bet-summary">Текущая ставка: <strong id="startBetVal">50</strong> фишек</div>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-box">
+                <strong>Жёсткие правила зала</strong>
+                <span>Старт рейда с множителя <em>×0.40</em>! Отбейте ставку в бою.<br><strong>C</strong> / <em>Куш</em> — эвакуация (доступна со 2-й волны И при куше ≥ ×1.15; комиссия зала <strong>10%</strong>).</span>
+              </div>
+              <div class="info-box">
+                <strong>Риск на трассе</strong>
+                <span>🎰 Золотые врата: бонусы или <em>💀 Засада дилера</em>!<br>Проклятые врата (-3 Бойца, -50% пота), мины (-30%) и лужи кислоты (-30%) — объезжайте или расстреливайте!</span>
+              </div>
+            </div>
+
+            <button id="btnStart" class="primary-btn" type="button">ПОСТАВИТЬ И НАЧАТЬ РЕЙД</button>
+          </div>
+        </div>
+
+        <!-- Экран паузы -->
+        <div id="overlayPause" class="overlay">
+          <div class="overlay-card compact">
+            <div class="hazard-line"></div>
+            <h2>ПАУЗА</h2>
+            <p class="lead">Отряд держит периметр. Текущий куш: <strong id="pausePotVal" class="accent-gold">0</strong> фишек.</p>
+            <div class="btn-stack">
+              <button id="btnResume" class="primary-btn" type="button">ПРОДОЛЖИТЬ</button>
+              <button id="btnCashoutPause" class="emerald-btn hidden" type="button">ЭВАКУАЦИЯ (ЗАБРАТЬ КУШ)</button>
+              <button id="btnRestartPause" class="secondary-btn" type="button">СДАТЬСЯ И В МЕНЮ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Экран эвакуации и риск-игры Красное / Чёрное ×2 -->
+        <div id="overlayRisk" class="overlay">
+          <div class="overlay-card">
+            <div class="hazard-line"></div>
+            <h2>ЭВАКУАЦИЯ УСПЕШНА!</h2>
+            <p class="lead">Вертолёт забрал отряд с трассы. Заберите фишки или удвойте куш в риск-игре!</p>
+
+            <div class="risk-pot-box">
+              <span>Ваш куш на кону (после комиссии зала 10%)</span>
+              <strong id="riskPotVal" class="accent-gold">0 фишек</strong>
+              <em id="riskMultVal">Множитель рейда: ×0.40</em>
+            </div>
+
+            <div class="roulette-strip">
+              <div id="rouletteDisplay" class="roulette-wheel">КРАСНОЕ / ЧЁРНОЕ (42.5% ШАНС • ЗЕРО 15%)</div>
+            </div>
+
+            <div class="risk-actions">
+              <button id="btnRiskRed" class="risk-btn red-btn" type="button">КРАСНОЕ ×2</button>
+              <button id="btnRiskBlack" class="risk-btn black-btn" type="button">ЧЁРНОЕ ×2</button>
+            </div>
+
+            <button id="btnBankPot" class="emerald-btn" type="button">ЗАБРАТЬ КУШ В БАНК</button>
+          </div>
+        </div>
+
+        <!-- Экран финала (поражение или завершённый рейд) -->
+        <div id="overlayGameOver" class="overlay">
+          <div class="overlay-card">
+            <div class="hazard-line"></div>
+            <h2 id="gameOverTitle">ОТРЯД ПОГИБ</h2>
+            <p id="gameOverReason" class="lead">Ставка и несобранный куш сгорели на трассе.</p>
+
+            <div id="newRecordBadge" class="record-badge hidden">НОВЫЙ РЕКОРД!</div>
+
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span>Итог по фишкам</span>
+                <strong id="finalChipsDelta" class="accent-gold">0</strong>
+              </div>
+              <div class="stat-item">
+                <span>Рекорд очков</span>
+                <strong id="finalBest">0</strong>
+              </div>
+              <div class="stat-item">
+                <span>Волна</span>
+                <strong id="finalWave">1</strong>
+              </div>
+              <div class="stat-item">
+                <span>Уничтожено зомби</span>
+                <strong id="finalKills">0</strong>
+              </div>
+            </div>
+
+            <div class="casino-panel compact-panel">
+              <div class="bank-row">
+                <span>Банк: <strong id="overBankVal" class="accent-gold">200 / 1000 фишек</strong></span>
+              </div>
+              <div id="bankruptOverBanner" class="bankrupt-banner hidden">
+                💀 БАНКРОТСТВО! Фишки закончились — вы проиграли казино.
+              </div>
+              <div id="betGroupOver" class="bet-row">
+                <button class="bet-btn" data-bet="10" type="button">10</button>
+                <button class="bet-btn" data-bet="25" type="button">25</button>
+                <button class="bet-btn active" data-bet="50" type="button">50</button>
+                <button class="bet-btn" data-bet="100" type="button">100</button>
+                <button class="bet-btn allin" data-bet="allin" type="button">Ва-банк</button>
+              </div>
+              <div class="bet-summary">Новая ставка: <strong id="overBetVal">50</strong> фишек</div>
+            </div>
+
+            <button id="btnRestart" class="primary-btn" type="button">НОВАЯ СТАВКА И РЕЙД</button>
+          </div>
+        </div>
+
+        <!-- Экран победы над казино -->
+        <div id="overlayVictory" class="overlay">
+          <div class="overlay-card compact">
+            <div class="hazard-line"></div>
+            <h2>🏆 КАЗИНО ПОКОРЕНО!</h2>
+            <p class="lead">Вы достигли цели в 1000+ фишек и обыграли зал на Трассе Z!</p>
+            <div class="risk-pot-box">
+              <span>Ваш банк</span>
+              <strong id="victoryBankVal" class="accent-gold">1000 фишек</strong>
+              <em id="victoryStatsVal">Рекорд очков: 0</em>
+            </div>
+            <div class="btn-stack">
+              <button id="btnVictoryVip" class="primary-btn" type="button">ПРОДОЛЖИТЬ (VIP-РЕЖИМ)</button>
+              <button id="btnVictoryReset" class="secondary-btn" type="button">НОВАЯ ИГРА (СБРОС 200 🪙)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
