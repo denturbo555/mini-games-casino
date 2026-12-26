@@ -521,19 +521,47 @@
     ready: false,
     templates: {},
     clips: {
-      soldierRunShoot: null,
-      humanRun: null,
-      enemy2Run: null,
-      bossRun: null
+      soldierRun: null,
+      walkerWalk: null,
+      sprinterRun: null,
+      toxicRun: null
     },
     highwayTiles: [],
     roadsideProps: []
   };
 
+  function computePosedBox(root) {
+    root.updateMatrixWorld(true);
+    var box = new THREE.Box3();
+    var v = new THREE.Vector3();
+    var foundSkinned = false;
+
+    root.traverse(function (obj) {
+      if (obj.isSkinnedMesh && obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position) {
+        foundSkinned = true;
+        obj.skeleton.update();
+        var pos = obj.geometry.attributes.position;
+        var step = Math.max(1, Math.floor(pos.count / 260));
+        for (var i = 0; i < pos.count; i += step) {
+          v.fromBufferAttribute(pos, i);
+          if (typeof obj.boneTransform === 'function') {
+            obj.boneTransform(i, v);
+          }
+          v.applyMatrix4(obj.matrixWorld);
+          box.expandByPoint(v);
+        }
+      }
+    });
+
+    if (!foundSkinned || box.isEmpty()) {
+      box.setFromObject(root);
+    }
+    return box;
+  }
+
   function normalizeModel(root, targetHeight, opts) {
     opts = opts || {};
-    root.updateMatrixWorld(true);
-    var box = new THREE.Box3().setFromObject(root);
+    var box = computePosedBox(root);
     var size = new THREE.Vector3();
     var center = new THREE.Vector3();
     box.getSize(size);
@@ -560,7 +588,6 @@
   }
 
   function normalizeWeapon(root, targetLength, tintHex) {
-    root.rotation.y = Math.PI / 2;
     root.updateMatrixWorld(true);
     var box = new THREE.Box3().setFromObject(root);
     var size = new THREE.Vector3();
@@ -577,11 +604,11 @@
     root.traverse(function (obj) {
       if (obj.isMesh) {
         obj.castShadow = true;
-        if (tintHex) {
+        if (tintHex && obj.material) {
           obj.material = obj.material.clone();
-          obj.material.color.lerp(new THREE.Color(tintHex), 0.55);
+          obj.material.color.lerp(new THREE.Color(tintHex), 0.35);
           obj.material.emissive = new THREE.Color(tintHex);
-          obj.material.emissiveIntensity = 0.42;
+          obj.material.emissiveIntensity = 0.32;
         }
       }
     });
@@ -589,50 +616,6 @@
     wrapper.add(root);
     wrapper.updateMatrixWorld(true);
     return wrapper;
-  }
-
-  function buildCompatibleHumanClip(rawClip) {
-    if (!rawClip) return null;
-    var excluded = { Body: true, Weapon: true, 'PT.L': true, 'PT.R': true };
-    var filteredTracks = [];
-    for (var i = 0; i < rawClip.tracks.length; i++) {
-      var tr = rawClip.tracks[i];
-      var lastDot = tr.name.lastIndexOf('.');
-      var nodeName = lastDot > 0 ? tr.name.slice(0, lastDot) : tr.name;
-      if (!excluded[nodeName]) {
-        filteredTracks.push(tr.clone());
-      }
-    }
-    return new THREE.AnimationClip(rawClip.name, rawClip.duration, filteredTracks);
-  }
-
-  function tintZombieVariant(template, bodyColorHex, emissiveHex, eyeColorHex) {
-    var variant = THREE.SkeletonUtils.clone(template);
-    var tintColor = new THREE.Color(bodyColorHex);
-    variant.traverse(function (obj) {
-      if (obj.isMesh && obj.material) {
-        var mat = obj.material.clone();
-        mat.color.lerp(tintColor, 0.62);
-        if (emissiveHex) {
-          mat.emissive = new THREE.Color(emissiveHex);
-          mat.emissiveIntensity = 0.22;
-        }
-        obj.material = mat;
-      }
-    });
-
-    var headBone = variant.getObjectByName('Head');
-    if (headBone && eyeColorHex) {
-      var eyeMat = new THREE.MeshBasicMaterial({ color: eyeColorHex });
-      var eyeGeo = new THREE.SphereGeometry(0.00045, 6, 6);
-      var leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-      var rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-      leftEye.position.set(0.0006, 0.0012, 0.0016);
-      rightEye.position.set(-0.0006, 0.0012, 0.0016);
-      headBone.add(leftEye);
-      headBone.add(rightEye);
-    }
-    return variant;
   }
 
   function buildRoadEnvironment() {
@@ -649,19 +632,14 @@
       tileWrap.add(leftLine);
       tileWrap.add(rightLine);
 
-      var barrierMat = new THREE.MeshStandardMaterial({ color: 0x526071, roughness: 0.78, metalness: 0.25 });
-      var hazardMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      // Бетонные отбойники (реалистичные блоки JerseyBarrier на обочине)
       for (var side = -1; side <= 1; side += 2) {
-        var bx = side * (ROAD_HALF_W + 0.55);
-        var barrier = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, TILE_LENGTH - 0.15), barrierMat);
-        barrier.position.set(bx, 0.32, 0);
-        barrier.castShadow = true;
-        barrier.receiveShadow = true;
-        tileWrap.add(barrier);
-
-        var cap = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.12, 1.4), hazardMat);
-        cap.position.set(bx, 0.66, 0);
-        tileWrap.add(cap);
+        for (var bz = -3.8; bz <= 3.8; bz += 3.8) {
+          var jb = assets.templates.JerseyBarrier.clone();
+          jb.rotation.y = Math.PI / 2;
+          jb.position.set(side * (ROAD_HALF_W + 0.55), 0, bz);
+          tileWrap.add(jb);
+        }
       }
 
       tileWrap.position.set(0, 0, 12 - i * TILE_LENGTH);
@@ -669,31 +647,49 @@
       assets.highwayTiles.push(tileWrap);
     }
 
+    var carKeys = ['CarPolice', 'CarAmbulance', 'CarSuv', 'CarTruck'];
     for (var p = 0; p < 12; p++) {
       var zPos = 10 - p * 9.0;
       for (var s = -1; s <= 1; s += 2) {
         if (p % 2 === 0) {
           var lamp = assets.templates.Streetlight_Double.clone();
-          lamp.position.set(s * 6.4, 0, zPos);
+          lamp.position.set(s * 6.5, 0, zPos);
           lamp.rotation.y = s < 0 ? 0 : Math.PI;
           scene.add(lamp);
           assets.roadsideProps.push({ mesh: lamp, span: 108 });
         }
 
-        if (Math.random() < 0.7) {
+        // Брошенные/разбитые машины на обочине трассы
+        if (p % 3 === 1) {
+          var carKey = carKeys[(p + (s > 0 ? 1 : 0)) % carKeys.length];
+          var car = assets.templates[carKey].clone();
+          car.position.set(s * randRange(7.4, 9.6), 0, zPos + randRange(-1.5, 1.5));
+          car.rotation.y = (s > 0 ? -0.35 : 0.35) + randRange(-0.25, 0.25) + (Math.random() < 0.5 ? Math.PI : 0);
+          scene.add(car);
+          assets.roadsideProps.push({ mesh: car, span: 108 });
+        } else if (p === 2 && s === 1) {
+          // Упавший вертолёт у обочины для атмосферы
+          var heli = assets.templates.CrashedHeli.clone();
+          heli.position.set(11.8, 0, zPos);
+          heli.rotation.set(0.08, -0.55, -0.14);
+          scene.add(heli);
+          assets.roadsideProps.push({ mesh: heli, span: 108 });
+        }
+
+        if (Math.random() < 0.65) {
           var tree = assets.templates.CommonTree_Dead_1.clone();
-          tree.position.set(s * randRange(8.5, 16.5), 0, zPos + randRange(-2.5, 2.5));
+          tree.position.set(s * randRange(10.5, 17.5), 0, zPos + randRange(-2.5, 2.5));
           tree.rotation.y = randRange(0, Math.PI * 2);
           tree.scale.setScalar(randRange(0.75, 1.25));
           scene.add(tree);
           assets.roadsideProps.push({ mesh: tree, span: 108 });
         }
 
-        if (Math.random() < 0.85) {
+        if (Math.random() < 0.8) {
           var rock = assets.templates.Rock1.clone();
-          rock.position.set(s * randRange(7.4, 15.0), 0, zPos + randRange(-3, 3));
+          rock.position.set(s * randRange(7.8, 15.5), 0, zPos + randRange(-3, 3));
           rock.rotation.y = randRange(0, Math.PI * 2);
-          rock.scale.setScalar(randRange(0.6, 1.4));
+          rock.scale.setScalar(randRange(0.6, 1.35));
           scene.add(rock);
           assets.roadsideProps.push({ mesh: rock, span: 108 });
         }
@@ -738,45 +734,59 @@
   }
 
   function finalizeAssets(parsed) {
-    var charAnims = (parsed.Character && parsed.Character.animations) || [];
     function findClip(list, name) {
       for (var i = 0; i < list.length; i++) {
         if (list[i].name === name) return list[i];
       }
-      return null;
+      return list.length > 0 ? list[0] : null;
     }
 
-    assets.clips.soldierRunShoot = buildCompatibleHumanClip(findClip(charAnims, 'CharacterArmature|Run_Shoot'));
-    assets.clips.humanRun = buildCompatibleHumanClip(findClip(charAnims, 'CharacterArmature|Run'));
+    var soldierAnims = (parsed.Soldier && parsed.Soldier.animations) || [];
+    assets.clips.soldierRun = findClip(soldierAnims, 'Run');
 
-    var e2Anims = (parsed.Enemy_2Legs && parsed.Enemy_2Legs.animations) || [];
-    assets.clips.enemy2Run = findClip(e2Anims, 'CharacterArmature|Run');
+    var walkerAnims = (parsed.ZombieWalker && parsed.ZombieWalker.animations) || [];
+    assets.clips.walkerWalk = findClip(walkerAnims, 'Walk') || findClip(walkerAnims, 'Shamble');
 
-    var bossAnims = (parsed.Enemy_Large && parsed.Enemy_Large.animations) || [];
-    assets.clips.bossRun = findClip(bossAnims, 'CharacterArmature|Run');
+    var sprinterAnims = (parsed.ZombieSprinter && parsed.ZombieSprinter.animations) || [];
+    assets.clips.sprinterRun = findClip(sprinterAnims, 'A01_Run_Feral') || findClip(sprinterAnims, 'A00_Walk_Hunched');
 
-    assets.templates.Swat = normalizeModel(parsed.Swat.scene, 1.75);
-    var punkNorm = normalizeModel(parsed.Punk.scene, 1.78);
-    var casualNorm = normalizeModel(parsed.Casual.scene, 1.75);
+    var toxicAnims = (parsed.ZombieToxic && parsed.ZombieToxic.animations) || [];
+    assets.clips.toxicRun = findClip(toxicAnims, 'A00_Walk_Hunched') || findClip(toxicAnims, 'A01_Run_Feral');
 
-    assets.templates.ZombieWalker = tintZombieVariant(casualNorm, 0x5c8240, 0x1a2e05, 0xef4444);
-    assets.templates.ZombieSprinter = tintZombieVariant(punkNorm, 0x9f3333, 0x3b0a0a, 0xfef08a);
-    assets.templates.ZombieToxic = tintZombieVariant(punkNorm, 0x65a30d, 0x4d7c0f, 0xd9f99d);
+    // Пре-поза для корректного измерения габаритов скелетных моделей
+    function poseForMeasure(gltf, clip) {
+      if (clip) {
+        var m = new THREE.AnimationMixer(gltf.scene);
+        m.clipAction(clip).play();
+        m.update(0.15);
+      }
+      return gltf.scene;
+    }
 
-    assets.templates.Enemy_2Legs = normalizeModel(parsed.Enemy_2Legs.scene, 2.05);
-    assets.templates.Enemy_Large = normalizeModel(parsed.Enemy_Large.scene, 3.45);
+    assets.templates.Soldier = normalizeModel(poseForMeasure(parsed.Soldier, assets.clips.soldierRun), 1.80);
+    assets.templates.ZombieWalker = normalizeModel(poseForMeasure(parsed.ZombieWalker, assets.clips.walkerWalk), 1.76);
+    assets.templates.ZombieSprinter = normalizeModel(poseForMeasure(parsed.ZombieSprinter, assets.clips.sprinterRun), 1.80);
+    assets.templates.ZombieToxic = normalizeModel(poseForMeasure(parsed.ZombieToxic, assets.clips.toxicRun), 1.84);
+    assets.templates.Hellhound = normalizeModel(parsed.Hellhound.scene, 0.96);
+    assets.templates.Brute = normalizeModel(parsed.Brute.scene, 3.35);
+    assets.templates.Panzer = normalizeModel(parsed.Panzer.scene, 3.65);
 
-    var arRawForPlasma = parsed.AR_1.scene.clone();
-    var smgRawForMinigun = parsed.SMG_1.scene.clone();
-    assets.templates.SMG_1 = normalizeWeapon(parsed.SMG_1.scene, 0.56, null);
-    assets.templates.AR_1 = normalizeWeapon(parsed.AR_1.scene, 0.78, null);
-    assets.templates.Shotgun_1 = normalizeWeapon(parsed.Shotgun_1.scene, 0.85, null);
-    assets.templates.PlasmaGun = normalizeWeapon(arRawForPlasma, 0.82, 0x22d3ee);
-    assets.templates.Minigun = normalizeWeapon(smgRawForMinigun, 0.74, 0xf59e0b);
+    assets.templates.SMG_1 = normalizeWeapon(parsed.WpnSMG.scene, 0.65, null);
+    assets.templates.AR_1 = normalizeWeapon(parsed.WpnAR.scene, 0.78, null);
+    assets.templates.Shotgun_1 = normalizeWeapon(parsed.WpnShotgun.scene, 0.88, null);
+    assets.templates.PlasmaGun = normalizeWeapon(parsed.WpnRaygun.scene, 0.62, 0x22d3ee);
+    assets.templates.Minigun = normalizeWeapon(parsed.WpnMG42.scene, 1.05, null);
 
     assets.templates.PropaneTank = normalizeModel(parsed.PropaneTank.scene, 1.15);
     assets.templates.FirstAidKit = normalizeModel(parsed.FirstAidKit.scene, 0.9);
-    assets.templates.Crate = normalizeModel(parsed.Crate.scene, 1.05);
+    assets.templates.Crate = normalizeModel(parsed.AmmoCrate.scene, 0.95);
+    assets.templates.JerseyBarrier = normalizeModel(parsed.JerseyBarrier.scene, 1.05);
+    assets.templates.CrashedHeli = normalizeModel(parsed.CrashedHeli.scene, 2.55);
+
+    assets.templates.CarPolice = normalizeModel(parsed.CarPolice.scene, 1.45);
+    assets.templates.CarAmbulance = normalizeModel(parsed.CarAmbulance.scene, 1.75);
+    assets.templates.CarSuv = normalizeModel(parsed.CarSuv.scene, 1.45);
+    assets.templates.CarTruck = normalizeModel(parsed.CarTruck.scene, 1.55);
 
     assets.templates.Streetlight_Double = normalizeModel(parsed.Streetlight_Double.scene, 5.5);
     assets.templates.CommonTree_Dead_1 = normalizeModel(parsed.CommonTree_Dead_1.scene, 4.8);
@@ -1263,19 +1273,18 @@
     while (sq.soldiers.length < targetVisible) {
       var idx = sq.soldiers.length;
       var group = new THREE.Group();
-      var model = THREE.SkeletonUtils.clone(assets.templates.Swat);
-      model.rotation.y = Math.PI;
+      var model = THREE.SkeletonUtils.clone(assets.templates.Soldier);
       group.add(model);
 
       var weaponMesh = createWeaponMesh(sq.weaponId);
-      weaponMesh.position.set(0.22, 1.03, -0.34);
+      weaponMesh.position.set(0.24, 1.06, -0.32);
       group.add(weaponMesh);
 
       var mixer = new THREE.AnimationMixer(model);
-      if (assets.clips.soldierRunShoot) {
-        var action = mixer.clipAction(assets.clips.soldierRunShoot);
-        action.timeScale = 1.25;
-        action.time = (idx * 0.17) % assets.clips.soldierRunShoot.duration;
+      if (assets.clips.soldierRun) {
+        var action = mixer.clipAction(assets.clips.soldierRun);
+        action.timeScale = 1.15;
+        action.time = (idx * 0.17) % assets.clips.soldierRun.duration;
         action.play();
       }
 
@@ -1297,7 +1306,7 @@
       if (s.weaponId !== sq.weaponId) {
         s.group.remove(s.weaponMesh);
         s.weaponMesh = createWeaponMesh(sq.weaponId);
-        s.weaponMesh.position.set(0.22, 1.03, -0.34);
+        s.weaponMesh.position.set(0.24, 1.06, -0.32);
         s.group.add(s.weaponMesh);
         s.weaponId = sq.weaponId;
       }
@@ -2213,46 +2222,56 @@
     }
   }
 
-  // --- Зомби и Боссы (повышенная сложность!) ---
+  // --- Зомби и Боссы (реалистичные модели + анимации) ---
   function createZombie3D(type, x, z) {
     var w = state.wave;
     var scaleHp = 1 + (w - 1) * 0.42;
     var template;
-    var clip;
+    var clip = null;
     var cfg;
 
     if (type === 'sprinter') {
       template = assets.templates.ZombieSprinter;
-      clip = assets.clips.humanRun;
+      clip = assets.clips.sprinterRun;
       cfg = {
-        radius: 0.58, height: 1.78, hp: Math.round(26 * scaleHp),
-        speed: 7.5 + Math.min(3.4, w * 0.45), score: 32, multGain: 0.004, timeScale: 1.65
+        radius: 0.58, height: 1.80, hp: Math.round(28 * scaleHp),
+        speed: 7.4 + Math.min(3.3, w * 0.45), score: 34, multGain: 0.004, timeScale: 1.35
+      };
+    } else if (type === 'hound') {
+      template = assets.templates.Hellhound;
+      clip = null;
+      cfg = {
+        radius: 0.56, height: 0.96, hp: Math.round(32 * scaleHp),
+        speed: 8.6 + Math.min(3.4, w * 0.45), score: 44, multGain: 0.005, timeScale: 1.0
       };
     } else if (type === 'bruiser') {
-      template = assets.templates.Enemy_2Legs;
-      clip = assets.clips.enemy2Run;
+      template = assets.templates.Brute;
+      clip = null;
       cfg = {
-        radius: 0.86, height: 2.05, hp: Math.round(122 * scaleHp),
-        speed: 3.4 + Math.min(1.8, w * 0.2), score: 85, multGain: 0.015, timeScale: 1.12
+        radius: 0.92, height: 2.35, hp: Math.round(135 * scaleHp),
+        speed: 3.4 + Math.min(1.8, w * 0.2), score: 90, multGain: 0.015, timeScale: 1.0
       };
     } else if (type === 'toxic') {
       template = assets.templates.ZombieToxic;
-      clip = assets.clips.humanRun;
+      clip = assets.clips.toxicRun;
       cfg = {
-        radius: 0.65, height: 1.78, hp: Math.round(54 * scaleHp),
-        speed: 4.5 + Math.min(2.0, w * 0.24), score: 55, multGain: 0.006, timeScale: 1.18
+        radius: 0.65, height: 1.84, hp: Math.round(56 * scaleHp),
+        speed: 4.5 + Math.min(2.0, w * 0.24), score: 58, multGain: 0.006, timeScale: 1.25
       };
     } else {
       template = assets.templates.ZombieWalker;
-      clip = assets.clips.humanRun;
+      clip = assets.clips.walkerWalk;
       cfg = {
-        radius: 0.6, height: 1.75, hp: Math.round(40 * scaleHp),
-        speed: 4.4 + Math.min(2.1, w * 0.25), score: 24, multGain: 0.004, timeScale: 1.15
+        radius: 0.6, height: 1.76, hp: Math.round(42 * scaleHp),
+        speed: 4.4 + Math.min(2.1, w * 0.25), score: 26, multGain: 0.004, timeScale: 1.35
       };
     }
 
     var group = new THREE.Group();
     var model = THREE.SkeletonUtils.clone(template);
+    if (type === 'bruiser') {
+      model.scale.setScalar(0.70);
+    }
     group.add(model);
 
     if (type === 'toxic') {
@@ -2268,8 +2287,9 @@
     group.position.set(x, 0, z);
     scene.add(group);
 
-    var mixer = new THREE.AnimationMixer(model);
+    var mixer = null;
     if (clip) {
+      mixer = new THREE.AnimationMixer(model);
       var act = mixer.clipAction(clip);
       act.timeScale = cfg.timeScale;
       act.time = Math.random() * clip.duration;
@@ -2280,6 +2300,11 @@
       group: group,
       model: model,
       mixer: mixer,
+      animPhase: Math.random() * Math.PI * 2,
+      legL: model.getObjectByName('LegL'),
+      legR: model.getObjectByName('LegR'),
+      armL: model.getObjectByName('ArmL'),
+      armR: model.getObjectByName('ArmR'),
       type: type,
       x: x,
       z: z,
@@ -2303,9 +2328,10 @@
     for (var i = 0; i < count; i++) {
       var roll = Math.random();
       var type = 'walker';
-      if (roll < 0.30) type = 'sprinter';
-      else if (roll < 0.48) type = 'toxic';
-      else if ((w >= 2 || state.waveTimer > 12) && roll < 0.66) type = 'bruiser';
+      if (roll < 0.24) type = 'sprinter';
+      else if (w >= 2 && roll < 0.36) type = 'hound';
+      else if (roll < 0.52) type = 'toxic';
+      else if ((w >= 2 || state.waveTimer > 12) && roll < 0.68) type = 'bruiser';
 
       var x = randRange(-ROAD_HALF_W + 0.75, ROAD_HALF_W - 0.75);
       var z = SPAWN_Z - i * randRange(0.95, 2.0);
@@ -2319,7 +2345,8 @@
     var name = BOSS_NAMES[(w - 1) % BOSS_NAMES.length];
 
     var group = new THREE.Group();
-    var model = THREE.SkeletonUtils.clone(assets.templates.Enemy_Large);
+    var bossTemplate = w >= 2 ? assets.templates.Panzer : assets.templates.Brute;
+    var model = THREE.SkeletonUtils.clone(bossTemplate);
     group.add(model);
 
     var bossRing = new THREE.Mesh(
@@ -2333,24 +2360,21 @@
     group.position.set(0, 0, SPAWN_Z - 2);
     scene.add(group);
 
-    var mixer = new THREE.AnimationMixer(model);
-    if (assets.clips.bossRun) {
-      var act = mixer.clipAction(assets.clips.bossRun);
-      act.timeScale = 1.0;
-      act.play();
-    }
-
     state.bossActive = true;
     state.bossSpawnedThisWave = true;
     state.boss = {
       name: name,
       group: group,
       model: model,
-      mixer: mixer,
+      animPhase: 0,
+      legL: model.getObjectByName('LegL'),
+      legR: model.getObjectByName('LegR'),
+      armL: model.getObjectByName('ArmL'),
+      armR: model.getObjectByName('ArmR'),
       x: 0,
       z: SPAWN_Z - 2,
       radius: 1.55,
-      height: 3.45,
+      height: w >= 2 ? 3.65 : 3.35,
       hp: hp,
       maxHp: hp,
       speed: 2.0 + Math.min(1.0, w * 0.14),
@@ -2967,10 +2991,24 @@
     // Обновление зомби
     for (var zIdx = state.zombies.length - 1; zIdx >= 0; zIdx--) {
       var zm = state.zombies[zIdx];
-      zm.mixer.update(dt);
+      if (zm.mixer) {
+        zm.mixer.update(dt);
+      } else {
+        zm.animPhase += dt * (zm.type === 'hound' ? 14 : 7.5);
+        var swing = Math.sin(zm.animPhase);
+        if (zm.legL) zm.legL.rotation.x = swing * 0.45;
+        if (zm.legR) zm.legR.rotation.x = -swing * 0.45;
+        if (zm.armL) zm.armL.rotation.x = -0.35 - swing * 0.3;
+        if (zm.armR) zm.armR.rotation.x = -0.35 + swing * 0.3;
+        if (zm.type === 'hound') {
+          zm.model.position.y = Math.abs(swing) * 0.18;
+          zm.model.rotation.x = swing * 0.12;
+        }
+      }
       if (zm.flash > 0) {
         zm.flash = Math.max(0, zm.flash - dt);
-        zm.model.scale.setScalar(zm.flash > 0 ? 1.07 : 1.0);
+        var baseSc = zm.type === 'bruiser' ? 0.70 : 1.0;
+        zm.model.scale.setScalar(zm.flash > 0 ? baseSc * 1.07 : baseSc);
       }
 
       var steerFactor = zm.type === 'sprinter' ? 0.65 : 0.35;
@@ -3009,7 +3047,13 @@
     // Обновление Босса
     if (state.boss) {
       var boss = state.boss;
-      boss.mixer.update(dt);
+      boss.animPhase += dt * 5.8;
+      var bSwing = Math.sin(boss.animPhase);
+      if (boss.legL) boss.legL.rotation.x = bSwing * 0.42;
+      if (boss.legR) boss.legR.rotation.x = -bSwing * 0.42;
+      if (boss.armL) boss.armL.rotation.x = -0.45 - bSwing * 0.35;
+      if (boss.armR) boss.armR.rotation.x = -0.45 + bSwing * 0.35;
+      boss.model.position.y = Math.abs(bSwing) * 0.09;
       if (boss.flash > 0) {
         boss.flash = Math.max(0, boss.flash - dt);
         boss.model.scale.setScalar(boss.flash > 0 ? 1.04 : 1.0);
