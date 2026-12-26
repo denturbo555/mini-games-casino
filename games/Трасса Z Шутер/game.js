@@ -3,7 +3,7 @@
 
   // --- Константы 3D-мира ---
   var ROAD_HALF_W = 5.0;
-  var WORLD_SPEED = 7.8;
+  var WORLD_SPEED = 4.5;
   var TILE_LENGTH = 12.0;
   var TILE_COUNT = 9;
   var SPAWN_Z = -68.0;
@@ -2235,35 +2235,35 @@
       clip = assets.clips.sprinterRun;
       cfg = {
         radius: 0.58, height: 1.80, hp: Math.round(28 * scaleHp),
-        speed: 7.4 + Math.min(3.3, w * 0.45), score: 34, multGain: 0.004, timeScale: 1.35
+        speed: WORLD_SPEED + 4.3 + Math.min(3.0, w * 0.35), score: 34, multGain: 0.004, timeScale: 1.45
       };
     } else if (type === 'hound') {
       template = assets.templates.Hellhound;
       clip = null;
       cfg = {
         radius: 0.56, height: 0.96, hp: Math.round(32 * scaleHp),
-        speed: 8.6 + Math.min(3.4, w * 0.45), score: 44, multGain: 0.005, timeScale: 1.0
+        speed: WORLD_SPEED + 5.2 + Math.min(3.2, w * 0.38), score: 44, multGain: 0.005, timeScale: 1.0
       };
     } else if (type === 'bruiser') {
       template = assets.templates.Brute;
       clip = null;
       cfg = {
         radius: 0.92, height: 2.35, hp: Math.round(135 * scaleHp),
-        speed: 3.4 + Math.min(1.8, w * 0.2), score: 90, multGain: 0.015, timeScale: 1.0
+        speed: WORLD_SPEED + 1.1 + Math.min(1.8, w * 0.20), score: 90, multGain: 0.015, timeScale: 1.0
       };
     } else if (type === 'toxic') {
       template = assets.templates.ZombieToxic;
       clip = assets.clips.toxicRun;
       cfg = {
         radius: 0.65, height: 1.84, hp: Math.round(56 * scaleHp),
-        speed: 4.5 + Math.min(2.0, w * 0.24), score: 58, multGain: 0.006, timeScale: 1.25
+        speed: WORLD_SPEED + 2.1 + Math.min(2.0, w * 0.24), score: 58, multGain: 0.006, timeScale: 1.3
       };
     } else {
       template = assets.templates.ZombieWalker;
       clip = assets.clips.walkerWalk;
       cfg = {
         radius: 0.6, height: 1.76, hp: Math.round(42 * scaleHp),
-        speed: 4.4 + Math.min(2.1, w * 0.25), score: 26, multGain: 0.004, timeScale: 1.35
+        speed: WORLD_SPEED + 1.9 + Math.min(2.0, w * 0.24), score: 26, multGain: 0.004, timeScale: 1.4
       };
     }
 
@@ -2357,7 +2357,7 @@
     bossRing.position.y = 0.04;
     group.add(bossRing);
 
-    group.position.set(0, 0, SPAWN_Z - 2);
+    group.position.set(0, 0, SPAWN_Z - 6);
     scene.add(group);
 
     state.bossActive = true;
@@ -2372,12 +2372,12 @@
       armL: model.getObjectByName('ArmL'),
       armR: model.getObjectByName('ArmR'),
       x: 0,
-      z: SPAWN_Z - 2,
+      z: SPAWN_Z - 6,
       radius: 1.55,
       height: w >= 2 ? 3.65 : 3.35,
       hp: hp,
       maxHp: hp,
-      speed: 2.0 + Math.min(1.0, w * 0.14),
+      speed: WORLD_SPEED + 0.7 + Math.min(1.2, w * 0.14),
       summonTimer: 3.0,
       flash: 0
     };
@@ -2505,8 +2505,8 @@
 
     for (var i = 0; i < state.zombies.length; i++) {
       var z = state.zombies[i];
-      if (Math.hypot(z.x - sq.x, z.z - SQUAD_Z) < 4.5) {
-        z.z -= 4.0;
+      if (Math.hypot(z.x - sq.x, z.z - SQUAD_Z) < 3.2) {
+        z.z -= 1.4;
       }
     }
   }
@@ -2592,7 +2592,7 @@
 
     for (var si = 0; si < state.squad.soldiers.length; si++) {
       if (state.mode === 'playing' || state.mode === 'start') {
-        state.squad.soldiers[si].mixer.update(dt);
+        state.squad.soldiers[si].mixer.update(dt * 0.85);
       }
     }
 
@@ -2669,7 +2669,7 @@
     state.gateCooldown -= dt;
     if (state.gateCooldown <= 0) {
       spawnGatePair();
-      state.gateCooldown = randRange(7.4, 9.2);
+      state.gateCooldown = randRange(9.0, 11.2);
     }
 
     state.enemyCooldown -= dt;
@@ -2910,7 +2910,7 @@
     // Обновление золотых фишек казино
     for (var ch = state.chips.length - 1; ch >= 0; ch--) {
       var chip = state.chips[ch];
-      chip.z += WORLD_SPEED * 0.75 * dt;
+      chip.z += WORLD_SPEED * dt;
       chip.phase += dt * 4.5;
       chip.group.position.set(chip.x, 0.62 + Math.sin(chip.phase) * 0.14, chip.z);
       chip.group.rotation.y += dt * 4.2;
@@ -2934,7 +2934,7 @@
     // Обновление баллонов и ящиков
     for (var k = state.pickups.length - 1; k >= 0; k--) {
       var item = state.pickups[k];
-      item.z += WORLD_SPEED * 0.85 * dt;
+      item.z += WORLD_SPEED * dt;
       item.group.position.z = item.z;
       if (item.kind !== 'fuel') item.model.rotation.y += dt * 1.6;
 
@@ -3075,7 +3075,7 @@
       if (Math.abs(boss.z - SQUAD_Z) <= boss.radius + 0.8 && Math.abs(boss.x - sq.x) <= halfW + boss.radius * 0.75) {
         applySquadHit(2, boss.x, boss.z, 'УДАР БОССА!', 0.40, 0.25);
         if (state.mode !== 'playing') return;
-        boss.z -= 6.5;
+        boss.z -= 2.2;
       }
 
       if (boss.z > SQUAD_Z + 4.5) {
